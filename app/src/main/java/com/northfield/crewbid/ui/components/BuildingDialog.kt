@@ -18,14 +18,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import com.northfield.crewbid.R
 import com.northfield.crewbid.domain.BidStatus
 import com.northfield.crewbid.domain.BuildingBid
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun BuildingDialog(
     existingBid: BuildingBid?,
@@ -45,6 +49,7 @@ fun BuildingDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = {
             Text(
                 stringResource(if (isNew) R.string.building_new_title else R.string.building_edit_title),
@@ -85,7 +90,7 @@ fun BuildingDialog(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun BuildingDialogBody(
     buildingName: String,
@@ -102,7 +107,10 @@ private fun BuildingDialogBody(
     onConfirmDeleteToggle: (Boolean) -> Unit,
     onDelete: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         OutlinedTextField(
             value = buildingName,
             onValueChange = onBuildingNameChange,
