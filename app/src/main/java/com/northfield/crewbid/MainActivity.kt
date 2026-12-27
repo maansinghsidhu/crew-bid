@@ -19,15 +19,14 @@ class MainActivity : ComponentActivity() {
         val appContainer = (application as CrewBidApplication).container
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                CrewBidViewModel(
-                    bidRepository = appContainer.bidRepository,
-                    prefsRepository = appContainer.prefsRepository,
-                    entitlementRepository = appContainer.entitlementRepository,
-                    aiService = appContainer.aiService,
-                    syncRepository = appContainer.syncRepository,
-                    pdfGenerator = appContainer.pdfGenerator,
-                ) as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = CrewBidViewModel(
+                bidRepository = appContainer.bidRepository,
+                prefsRepository = appContainer.prefsRepository,
+                entitlementRepository = appContainer.entitlementRepository,
+                aiService = appContainer.aiService,
+                syncRepository = appContainer.syncRepository,
+                pdfGenerator = appContainer.pdfGenerator,
+            ) as T
         }
         viewModel = ViewModelProvider(this, factory)[CrewBidViewModel::class.java]
 

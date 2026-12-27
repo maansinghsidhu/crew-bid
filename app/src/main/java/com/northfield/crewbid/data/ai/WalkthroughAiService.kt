@@ -67,20 +67,19 @@ class WalkthroughAiService(
         notes: String,
         photoBitmap: Bitmap?,
         bidId: String,
-    ): WalkthroughScopeResult =
-        withContext(Dispatchers.IO) {
-            val cleanedNotes = notes.trim().take(4000)
-            val hasFirebase = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
-            if (hasFirebase && (cleanedNotes.isNotEmpty() || photoBitmap != null)) {
-                val liveResult = runCatching {
-                    callGeminiWalkthroughModel(cleanedNotes, photoBitmap, bidId)
-                }.getOrNull()
-                if (liveResult != null && liveResult.rooms.isNotEmpty()) {
-                    return@withContext liveResult
-                }
+    ): WalkthroughScopeResult = withContext(Dispatchers.IO) {
+        val cleanedNotes = notes.trim().take(4000)
+        val hasFirebase = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
+        if (hasFirebase && (cleanedNotes.isNotEmpty() || photoBitmap != null)) {
+            val liveResult = runCatching {
+                callGeminiWalkthroughModel(cleanedNotes, photoBitmap, bidId)
+            }.getOrNull()
+            if (liveResult != null && liveResult.rooms.isNotEmpty()) {
+                return@withContext liveResult
             }
-            parseLocally(cleanedNotes, hasPhoto = photoBitmap != null, bidId = bidId)
         }
+        parseLocally(cleanedNotes, hasPhoto = photoBitmap != null, bidId = bidId)
+    }
 
     private suspend fun callGeminiWalkthroughModel(
         notes: String,

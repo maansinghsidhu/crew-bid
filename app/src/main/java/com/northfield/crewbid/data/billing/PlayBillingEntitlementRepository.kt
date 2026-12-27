@@ -132,7 +132,6 @@ class PlayBillingEntitlementRepository(
 
     override suspend fun setDebugProPreview(enabled: Boolean) {
         if (!BuildConfig.DEBUG) return
-        prefsRepo.setDebugProPreview(enabled)
         isDebugPreview = enabled
         recomputeTier(
             statusMessage = if (enabled) {
@@ -141,6 +140,7 @@ class PlayBillingEntitlementRepository(
                 "Switched to Free Tier."
             },
         )
+        runCatching { prefsRepo.setDebugProPreview(enabled) }
     }
 
     override fun onPurchasesUpdated(

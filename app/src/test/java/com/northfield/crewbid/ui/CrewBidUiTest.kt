@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
@@ -33,7 +34,7 @@ class CrewBidUiTest {
         composeRule.onNodeWithTag("add_room_button").performClick()
         composeRule.onNodeWithTag("room_name_input").performTextReplacement("Suite 305 Lab")
         composeRule.onNodeWithTag("room_sqft_input").performTextReplacement("1250")
-        composeRule.onNodeWithTag("save_room_button").performClick()
+        composeRule.onNodeWithTag("save_room_button").performScrollTo().performClick()
 
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithText("5 rooms", substring = true)

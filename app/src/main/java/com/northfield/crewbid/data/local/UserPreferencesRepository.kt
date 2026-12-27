@@ -2,6 +2,7 @@ package com.northfield.crewbid.data.local
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
@@ -9,7 +10,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.preferencesDataStoreFile
 import com.northfield.crewbid.domain.IssaProductionRates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -19,10 +20,21 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.util.WeakHashMap
 
-private val Context.crewBidDataStore: DataStore<Preferences> by preferencesDataStore(
-    name = "crewbid_preferences",
-)
+private val dataStoreLock = Any()
+private val dataStoreByAppContext = WeakHashMap<Context, DataStore<Preferences>>()
+
+private fun getCrewBidDataStore(context: Context): DataStore<Preferences> {
+    val appContext = context.applicationContext ?: context
+    return synchronized(dataStoreLock) {
+        dataStoreByAppContext.getOrPut(appContext) {
+            PreferenceDataStoreFactory.create(
+                produceFile = { appContext.preferencesDataStoreFile("crewbid_preferences") },
+            )
+        }
+    }
+}
 
 data class UserPreferencesState(
     val useDynamicColor: Boolean = false,
@@ -39,7 +51,7 @@ data class UserPreferencesState(
 class UserPreferencesRepository(
     context: Context,
 ) {
-    private val dataStore = context.applicationContext.crewBidDataStore
+    private val dataStore = getCrewBidDataStore(context)
     private val json = Json { ignoreUnknownKeys = true }
 
     val preferencesFlow: Flow<UserPreferencesState> = dataStore.data

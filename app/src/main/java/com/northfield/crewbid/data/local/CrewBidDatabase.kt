@@ -25,6 +25,7 @@ import com.northfield.crewbid.domain.ShiftAssignment
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.util.WeakHashMap
 
 @Entity(tableName = "bids")
 data class BidEntity(
@@ -132,17 +133,20 @@ abstract class CrewBidDatabase : RoomDatabase() {
     abstract fun crewBidDao(): CrewBidDao
 
     companion object {
-        @Volatile
-        private var instance: CrewBidDatabase? = null
+        private val instances = WeakHashMap<Context, CrewBidDatabase>()
 
-        fun getInstance(context: Context): CrewBidDatabase =
-            instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    CrewBidDatabase::class.java,
-                    "crewbid_db",
-                ).build().also { instance = it }
+        fun getInstance(context: Context): CrewBidDatabase {
+            val appContext = context.applicationContext ?: context
+            return synchronized(this) {
+                instances.getOrPut(appContext) {
+                    Room.databaseBuilder(
+                        appContext,
+                        CrewBidDatabase::class.java,
+                        "crewbid_db",
+                    ).build()
+                }
             }
+        }
     }
 }
 
