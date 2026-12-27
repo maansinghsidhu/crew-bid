@@ -63,7 +63,7 @@
     <string name="slider_chemical_supply">المواد الكيميائية والمستهلكات</string>
     <string name="slider_target_margin">هامش الربح الإجمالي المستهدف</string>
     <string name="multi_shift_title">مخطط المناوبات المتعددة</string>
-    <string name="multi_shift_summary_fmt">%1$d عمال نظافة · %2$s ساعة لكل عامل / ليلة</string>
+    <string name="multi_shift_summary_fmt">%1$d عمال نظافة · %2$.2f ساعة لكل عامل / ليلة</string>
     <string name="pro_feature_cd">ميزة Pro</string>
     <string name="decrease_crew_cd">تقليل الطاقم</string>
     <string name="increase_crew_cd">زيادة الطاقم</string>

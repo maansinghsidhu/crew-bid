@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.Button
@@ -18,6 +19,7 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
+import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -30,11 +32,19 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.northfield.crewbid.MainActivity
 import com.northfield.crewbid.R
 import com.northfield.crewbid.data.local.UserPreferencesRepository
 import kotlinx.coroutines.runBlocking
+
+private val WidgetSurfaceColor = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF1E293B))
+private val WidgetPrimaryTextColor = ColorProvider(day = Color(0xFF0F172A), night = Color(0xFFF8FAFC))
+private val WidgetMutedTextColor = ColorProvider(day = Color(0xFF475569), night = Color(0xFFCBD5E1))
+private val WidgetAccentColor = ColorProvider(day = Color(0xFF0F766E), night = Color(0xFF2DD4BF))
+private val WidgetAmberColor = ColorProvider(day = Color(0xFFB45309), night = Color(0xFFFBBF24))
+private val WidgetButtonBgColor = ColorProvider(day = Color(0xFF0F766E), night = Color(0xFF2DD4BF))
+private val WidgetButtonFgColor = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF042F2E))
+private val WidgetSecondaryBgColor = ColorProvider(day = Color(0xFFE2E8F0), night = Color(0xFF334155))
 
 class CrewBidGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(
@@ -65,7 +75,7 @@ private fun WidgetContent(
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(ColorProvider(R.color.widget_surface))
+            .background(WidgetSurfaceColor)
             .cornerRadius(16.dp)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -75,7 +85,7 @@ private fun WidgetContent(
         Text(
             text = context.getString(R.string.widget_monthly_fmt, monthlyPipeline),
             style = TextStyle(
-                color = ColorProvider(R.color.widget_primary_text),
+                color = WidgetPrimaryTextColor,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
             ),
@@ -83,7 +93,7 @@ private fun WidgetContent(
         Text(
             text = context.getString(R.string.widget_avg_margin, avgMarginPercent),
             style = TextStyle(
-                color = ColorProvider(R.color.widget_amber),
+                color = WidgetAmberColor,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
             ),
@@ -105,7 +115,7 @@ private fun WidgetHeaderRow(
         Text(
             text = context.getString(R.string.widget_header_pipeline),
             style = TextStyle(
-                color = ColorProvider(R.color.widget_accent),
+                color = WidgetAccentColor,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
             ),
@@ -114,7 +124,7 @@ private fun WidgetHeaderRow(
         Text(
             text = context.getString(R.string.widget_active_count, bidCount),
             style = TextStyle(
-                color = ColorProvider(R.color.widget_muted_text),
+                color = WidgetMutedTextColor,
                 fontSize = 11.sp,
             ),
         )
@@ -139,8 +149,8 @@ private fun WidgetActionsRow(context: Context) {
             text = context.getString(R.string.widget_new_walkthrough),
             onClick = actionStartActivity(walkthroughIntent),
             colors = ButtonDefaults.buttonColors(
-                backgroundColor = ColorProvider(R.color.widget_button_bg),
-                contentColor = ColorProvider(R.color.widget_button_fg),
+                backgroundColor = WidgetButtonBgColor,
+                contentColor = WidgetButtonFgColor,
             ),
         )
         Spacer(modifier = GlanceModifier.width(8.dp))
@@ -148,8 +158,8 @@ private fun WidgetActionsRow(context: Context) {
             text = context.getString(R.string.widget_ledger_button),
             onClick = actionStartActivity(openAppIntent),
             colors = ButtonDefaults.buttonColors(
-                backgroundColor = ColorProvider(R.color.widget_secondary_bg),
-                contentColor = ColorProvider(R.color.widget_primary_text),
+                backgroundColor = WidgetSecondaryBgColor,
+                contentColor = WidgetPrimaryTextColor,
             ),
         )
     }
