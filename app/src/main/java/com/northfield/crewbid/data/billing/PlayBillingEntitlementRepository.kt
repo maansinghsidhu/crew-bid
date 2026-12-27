@@ -29,7 +29,8 @@ import kotlinx.coroutines.launch
 class PlayBillingEntitlementRepository(
     context: Context,
     private val prefsRepo: UserPreferencesRepository,
-) : EntitlementRepository, PurchasesUpdatedListener {
+) : EntitlementRepository,
+    PurchasesUpdatedListener {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(EntitlementState())
     override val state: StateFlow<EntitlementState> = _state.asStateFlow()

@@ -36,9 +36,15 @@ class CrewBidUiTest {
         composeRule.onNodeWithTag("live_bid_strip").assertIsDisplayed()
 
         composeRule.onNodeWithTag("add_room_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            ShadowLooper.idleMainLooper()
+            composeRule.onAllNodesWithTag("room_name_input").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("room_name_input").performTextReplacement("Suite 305 Lab")
         composeRule.onNodeWithTag("room_sqft_input").performTextReplacement("1250")
-        composeRule.onNodeWithTag("save_room_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("save_room_button").performScrollTo()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("save_room_button").performClick()
 
         composeRule.waitUntil(timeoutMillis = 15_000) {
             ShadowLooper.idleMainLooper()
