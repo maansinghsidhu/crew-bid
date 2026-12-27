@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// BillingClient requires listener + connection + query + purchase + acknowledge lifecycle methods.
+@Suppress("TooManyFunctions")
 class PlayBillingEntitlementRepository(
     context: Context,
     private val prefsRepo: UserPreferencesRepository,

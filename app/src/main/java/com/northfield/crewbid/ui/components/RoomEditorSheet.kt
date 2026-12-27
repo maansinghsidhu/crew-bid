@@ -90,176 +90,307 @@ fun RoomEditorSheet(
                 .imePadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = if (initialRoom == null) "Add Room to Walkthrough" else "Edit Room Specs",
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                if (initialRoom != null && onDelete != null) {
-                    IconButton(
-                        onClick = { onDelete(initialRoom.id) },
-                        modifier = Modifier.testTag("delete_room_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Delete room",
-                            tint = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-            }
+            RoomSheetHeader(
+                isNew = initialRoom == null,
+                onDelete = if (initialRoom != null && onDelete != null) {
+                    { onDelete(initialRoom.id) }
+                } else {
+                    null
+                },
+            )
 
             if (initialRoom == null) {
-                Text("Room Preset", style = MaterialTheme.typography.titleSmall)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    RoomPreset.entries.forEach { item ->
-                        FilterChip(
-                            selected = preset == item,
-                            onClick = {
-                                preset = item
-                                name = item.displayName
-                                floorType = item.defaultFloorType
-                                sqFtText = item.defaultSqFt.toString()
-                                toilets = item.defaultFixtures.toilets
-                                urinals = item.defaultFixtures.urinals
-                                sinks = item.defaultFixtures.sinks
-                                desks = item.defaultFixtures.desks
-                                glassDoors = item.defaultFixtures.glassDoors
-                                frequency = item.defaultFrequency
-                                tasksText = item.defaultTasks.joinToString("\n")
-                            },
-                            label = { Text(item.displayName) },
-                            modifier = Modifier.testTag("preset_${item.name.lowercase()}"),
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedTextField(
-                    value = zoneName,
-                    onValueChange = { zoneName = it },
-                    label = { Text("Zone / Floor") },
-                    singleLine = true,
-                    modifier = Modifier
-                        .weight(0.4f)
-                        .testTag("room_zone_input"),
-                )
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Room Name") },
-                    singleLine = true,
-                    modifier = Modifier
-                        .weight(0.6f)
-                        .testTag("room_name_input"),
+                RoomPresetChips(
+                    selectedPreset = preset,
+                    onSelectPreset = { item ->
+                        preset = item
+                        name = item.displayName
+                        floorType = item.defaultFloorType
+                        sqFtText = item.defaultSqFt.toString()
+                        toilets = item.defaultFixtures.toilets
+                        urinals = item.defaultFixtures.urinals
+                        sinks = item.defaultFixtures.sinks
+                        desks = item.defaultFixtures.desks
+                        glassDoors = item.defaultFixtures.glassDoors
+                        frequency = item.defaultFrequency
+                        tasksText = item.defaultTasks.joinToString("\n")
+                    },
                 )
             }
 
-            OutlinedTextField(
-                value = sqFtText,
-                onValueChange = { input -> sqFtText = input.filter { it.isDigit() }.take(6) },
-                label = { Text("Cleanable Area (sq ft)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("room_sqft_input"),
+            RoomIdentityFields(
+                zoneName = zoneName,
+                name = name,
+                sqFtText = sqFtText,
+                onZoneChange = { zoneName = it },
+                onNameChange = { name = it },
+                onSqFtChange = { input -> sqFtText = input.filter { it.isDigit() }.take(6) },
             )
 
-            Text("Floor Surface", style = MaterialTheme.typography.titleSmall)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                FloorType.entries.forEach { floor ->
-                    FilterChip(
-                        selected = floorType == floor,
-                        onClick = { floorType = floor },
-                        label = { Text(floor.shortCode) },
-                        modifier = Modifier.testTag("floor_${floor.name.lowercase()}"),
-                    )
-                }
-            }
-
-            Text("Service Frequency (Days / Week)", style = MaterialTheme.typography.titleSmall)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                (1..7).forEach { day ->
-                    FilterChip(
-                        selected = frequency == day,
-                        onClick = { frequency = day },
-                        label = { Text("${day}x") },
-                        modifier = Modifier.testTag("freq_${day}x"),
-                    )
-                }
-            }
+            FloorAndFrequencySection(
+                floorType = floorType,
+                frequency = frequency,
+                onSelectFloor = { floorType = it },
+                onSelectFrequency = { frequency = it },
+            )
 
             HorizontalDivider()
-            Text("Fixture Density (ISSA 612 Multipliers)", style = MaterialTheme.typography.titleSmall)
-            FixtureStepperRow("Toilets", toilets, "toilets") { toilets = it }
-            FixtureStepperRow("Urinals", urinals, "urinals") { urinals = it }
-            FixtureStepperRow("Sinks", sinks, "sinks") { sinks = it }
-            FixtureStepperRow("Desks / Workstations", desks, "desks") { desks = it }
-            FixtureStepperRow("Glass Doors / Partitions", glassDoors, "glass") { glassDoors = it }
-
-            OutlinedTextField(
-                value = tasksText,
-                onValueChange = { tasksText = it },
-                label = { Text("Nightly / Weekly Tasks (1 per line)") },
-                minLines = 2,
-                maxLines = 4,
-                modifier = Modifier.fillMaxWidth(),
+            RoomFixturesAndTasksSection(
+                toilets = toilets,
+                urinals = urinals,
+                sinks = sinks,
+                desks = desks,
+                glassDoors = glassDoors,
+                tasksText = tasksText,
+                onToiletsChange = { toilets = it },
+                onUrinalsChange = { urinals = it },
+                onSinksChange = { sinks = it },
+                onDesksChange = { desks = it },
+                onGlassChange = { glassDoors = it },
+                onTasksChange = { tasksText = it },
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text("Cancel")
-                }
-                Button(
-                    onClick = {
-                        val parsedSqFt = (sqFtText.toIntOrNull() ?: preset.defaultSqFt).coerceIn(20, 500_000)
-                        val room = RoomSpec(
-                            id = initialRoom?.id ?: "room-${UUID.randomUUID().toString().take(8)}",
+            RoomSheetActions(
+                onDismiss = onDismiss,
+                onSaveClick = {
+                    onSave(
+                        buildEditedRoom(
+                            initialRoom = initialRoom,
                             bidId = bidId,
-                            zoneName = zoneName.trim().ifBlank { "Floor 1" },
-                            name = name.trim().ifBlank { preset.displayName },
                             preset = preset,
+                            zoneName = zoneName,
+                            name = name,
                             floorType = floorType,
-                            cleanableSqFt = parsedSqFt,
+                            sqFtText = sqFtText,
                             fixtures = FixtureCounts(toilets, urinals, sinks, desks, glassDoors),
-                            frequencyPerWeek = frequency.coerceIn(1, 7),
-                            tasks = tasksText.lines().map { it.trim() }.filter { it.isNotBlank() },
-                            sortOrder = initialRoom?.sortOrder ?: 0,
-                        )
-                        onSave(room)
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("save_room_button"),
-                ) {
-                    Text("Save Room")
-                }
+                            frequency = frequency,
+                            tasksText = tasksText,
+                        ),
+                    )
+                },
+            )
+        }
+    }
+}
+
+private fun buildEditedRoom(
+    initialRoom: RoomSpec?,
+    bidId: String,
+    preset: RoomPreset,
+    zoneName: String,
+    name: String,
+    floorType: FloorType,
+    sqFtText: String,
+    fixtures: FixtureCounts,
+    frequency: Int,
+    tasksText: String,
+): RoomSpec {
+    val parsedSqFt = (sqFtText.toIntOrNull() ?: preset.defaultSqFt).coerceIn(20, 500_000)
+    return RoomSpec(
+        id = initialRoom?.id ?: "room-${UUID.randomUUID().toString().take(8)}",
+        bidId = bidId,
+        zoneName = zoneName.trim().ifBlank { "Floor 1" },
+        name = name.trim().ifBlank { preset.displayName },
+        preset = preset,
+        floorType = floorType,
+        cleanableSqFt = parsedSqFt,
+        fixtures = fixtures,
+        frequencyPerWeek = frequency.coerceIn(1, 7),
+        tasks = tasksText.lines().map { it.trim() }.filter { it.isNotBlank() },
+        sortOrder = initialRoom?.sortOrder ?: 0,
+    )
+}
+
+@Composable
+private fun RoomFixturesAndTasksSection(
+    toilets: Int,
+    urinals: Int,
+    sinks: Int,
+    desks: Int,
+    glassDoors: Int,
+    tasksText: String,
+    onToiletsChange: (Int) -> Unit,
+    onUrinalsChange: (Int) -> Unit,
+    onSinksChange: (Int) -> Unit,
+    onDesksChange: (Int) -> Unit,
+    onGlassChange: (Int) -> Unit,
+    onTasksChange: (String) -> Unit,
+) {
+    Text("Fixture Density (ISSA 612 Multipliers)", style = MaterialTheme.typography.titleSmall)
+    FixtureStepperRow("Toilets", toilets, "toilets", onToiletsChange)
+    FixtureStepperRow("Urinals", urinals, "urinals", onUrinalsChange)
+    FixtureStepperRow("Sinks", sinks, "sinks", onSinksChange)
+    FixtureStepperRow("Desks / Workstations", desks, "desks", onDesksChange)
+    FixtureStepperRow("Glass Doors / Partitions", glassDoors, "glass", onGlassChange)
+
+    OutlinedTextField(
+        value = tasksText,
+        onValueChange = onTasksChange,
+        label = { Text("Nightly / Weekly Tasks (1 per line)") },
+        minLines = 2,
+        maxLines = 4,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun RoomSheetHeader(
+    isNew: Boolean,
+    onDelete: (() -> Unit)?,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = if (isNew) "Add Room to Walkthrough" else "Edit Room Specs",
+            style = MaterialTheme.typography.titleLarge,
+        )
+        if (onDelete != null) {
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.testTag("delete_room_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DeleteOutline,
+                    contentDescription = "Delete room",
+                    tint = MaterialTheme.colorScheme.error,
+                )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RoomPresetChips(
+    selectedPreset: RoomPreset,
+    onSelectPreset: (RoomPreset) -> Unit,
+) {
+    Text("Room Preset", style = MaterialTheme.typography.titleSmall)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        RoomPreset.entries.forEach { item ->
+            FilterChip(
+                selected = selectedPreset == item,
+                onClick = { onSelectPreset(item) },
+                label = { Text(item.displayName) },
+                modifier = Modifier.testTag("preset_${item.name.lowercase()}"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RoomIdentityFields(
+    zoneName: String,
+    name: String,
+    sqFtText: String,
+    onZoneChange: (String) -> Unit,
+    onNameChange: (String) -> Unit,
+    onSqFtChange: (String) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedTextField(
+            value = zoneName,
+            onValueChange = onZoneChange,
+            label = { Text("Zone / Floor") },
+            singleLine = true,
+            modifier = Modifier
+                .weight(0.4f)
+                .testTag("room_zone_input"),
+        )
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            label = { Text("Room Name") },
+            singleLine = true,
+            modifier = Modifier
+                .weight(0.6f)
+                .testTag("room_name_input"),
+        )
+    }
+
+    OutlinedTextField(
+        value = sqFtText,
+        onValueChange = onSqFtChange,
+        label = { Text("Cleanable Area (sq ft)") },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        singleLine = true,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("room_sqft_input"),
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FloorAndFrequencySection(
+    floorType: FloorType,
+    frequency: Int,
+    onSelectFloor: (FloorType) -> Unit,
+    onSelectFrequency: (Int) -> Unit,
+) {
+    Text("Floor Surface", style = MaterialTheme.typography.titleSmall)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        FloorType.entries.forEach { floor ->
+            FilterChip(
+                selected = floorType == floor,
+                onClick = { onSelectFloor(floor) },
+                label = { Text(floor.shortCode) },
+                modifier = Modifier.testTag("floor_${floor.name.lowercase()}"),
+            )
+        }
+    }
+
+    Text("Service Frequency (Days / Week)", style = MaterialTheme.typography.titleSmall)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        for (day in 1..7) {
+            FilterChip(
+                selected = frequency == day,
+                onClick = { onSelectFrequency(day) },
+                label = { Text("${day}x") },
+                modifier = Modifier.testTag("freq_${day}x"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RoomSheetActions(
+    onDismiss: () -> Unit,
+    onSaveClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        OutlinedButton(
+            onClick = onDismiss,
+            modifier = Modifier.weight(1f),
+        ) {
+            Text("Cancel")
+        }
+        Button(
+            onClick = onSaveClick,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("save_room_button"),
+        ) {
+            Text("Save Room")
         }
     }
 }

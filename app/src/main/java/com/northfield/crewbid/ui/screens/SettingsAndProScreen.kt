@@ -192,51 +192,14 @@ private fun ProBillingSection(
             }
 
             ent.products.forEach { product ->
-                val isBestValue = product.badgeText != null
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isBestValue) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        },
-                    ),
-                    border = BorderStroke(
-                        width = if (isBestValue) 1.5.dp else 1.dp,
-                        color = if (isBestValue) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        },
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            if (product.badgeText != null) {
-                                Text(
-                                    text = product.badgeText,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.secondary,
-                                )
-                            }
-                            Text(product.title, style = MaterialTheme.typography.titleSmall)
-                            Text(product.subtitle, style = MaterialTheme.typography.bodySmall)
-                        }
-                        Button(
-                            onClick = { onPurchaseProduct(product.productId) },
-                            modifier = Modifier.testTag("buy_${product.productId}"),
-                        ) {
-                            Text(product.formattedPrice)
-                        }
-                    }
-                }
+                ProOfferCard(
+                    title = product.title,
+                    subtitle = product.subtitle,
+                    formattedPrice = product.formattedPrice,
+                    badgeText = product.badgeText,
+                    productId = product.productId,
+                    onPurchaseProduct = onPurchaseProduct,
+                )
             }
 
             OutlinedButton(
@@ -250,27 +213,94 @@ private fun ProBillingSection(
 
             if (BuildConfig.DEBUG) {
                 HorizontalDivider()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Debug Pro Preview (QA Only)", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            text = "Simulates active Pro entitlement offline without Play Billing.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(
-                        checked = ent.isDebugPreviewEnabled,
-                        onCheckedChange = onToggleDebugProPreview,
-                        modifier = Modifier.testTag("pro_preview_switch"),
-                    )
-                }
+                DebugProPreviewRow(
+                    enabled = ent.isDebugPreviewEnabled,
+                    onToggle = onToggleDebugProPreview,
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun ProOfferCard(
+    title: String,
+    subtitle: String,
+    formattedPrice: String,
+    badgeText: String?,
+    productId: String,
+    onPurchaseProduct: (String) -> Unit,
+) {
+    val isBestValue = badgeText != null
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (isBestValue) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainer
+            },
+        ),
+        border = BorderStroke(
+            width = if (isBestValue) 1.5.dp else 1.dp,
+            color = if (isBestValue) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (badgeText != null) {
+                    Text(
+                        text = badgeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall)
+            }
+            Button(
+                onClick = { onPurchaseProduct(productId) },
+                modifier = Modifier.testTag("buy_$productId"),
+            ) {
+                Text(formattedPrice)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DebugProPreviewRow(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Debug Pro Preview (QA Only)", style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = "Simulates active Pro entitlement offline without Play Billing.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = enabled,
+            onCheckedChange = onToggle,
+            modifier = Modifier.testTag("pro_preview_switch"),
+        )
     }
 }
 

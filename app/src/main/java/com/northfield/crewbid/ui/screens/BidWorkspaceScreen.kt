@@ -170,64 +170,17 @@ private fun WorkspaceTopBar(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
         title = {
-            Box {
-                Row(
-                    modifier = Modifier
-                        .clickable { menuExpanded = true }
-                        .padding(vertical = 6.dp)
-                        .testTag("building_selector"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f, fill = false)) {
-                        Text(
-                            text = if (state.entitlement.isPro) "CREWBID PRO" else "CREWBID",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = activeBid?.buildingName ?: "Select Facility",
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Switch building")
-                }
-
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                ) {
-                    state.bids.forEach { bid ->
-                        DropdownMenuItem(
-                            text = { Text("${bid.buildingName} (${bid.rooms.size} rooms)") },
-                            onClick = {
-                                onSelectBid(bid.id)
-                                menuExpanded = false
-                            },
-                        )
-                    }
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.AddBusiness, contentDescription = null) },
-                        text = { Text("New Building Bid") },
-                        onClick = {
-                            menuExpanded = false
-                            onNewBuilding()
-                        },
-                    )
-                    if (activeBid != null) {
-                        DropdownMenuItem(
-                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                            text = { Text("Edit Building Profile") },
-                            onClick = {
-                                menuExpanded = false
-                                onEditBuilding()
-                            },
-                        )
-                    }
-                }
-            }
+            WorkspaceBuildingSelector(
+                bids = state.bids,
+                activeBidName = activeBid?.buildingName,
+                hasActiveBid = activeBid != null,
+                isPro = state.entitlement.isPro,
+                menuExpanded = menuExpanded,
+                onExpandChange = { menuExpanded = it },
+                onSelectBid = onSelectBid,
+                onNewBuilding = onNewBuilding,
+                onEditBuilding = onEditBuilding,
+            )
         },
         actions = {
             IconButton(
@@ -256,6 +209,78 @@ private fun WorkspaceTopBar(
             }
         },
     )
+}
+
+@Composable
+private fun WorkspaceBuildingSelector(
+    bids: List<com.northfield.crewbid.domain.BuildingBid>,
+    activeBidName: String?,
+    hasActiveBid: Boolean,
+    isPro: Boolean,
+    menuExpanded: Boolean,
+    onExpandChange: (Boolean) -> Unit,
+    onSelectBid: (String) -> Unit,
+    onNewBuilding: () -> Unit,
+    onEditBuilding: () -> Unit,
+) {
+    Box {
+        Row(
+            modifier = Modifier
+                .clickable { onExpandChange(true) }
+                .padding(vertical = 6.dp)
+                .testTag("building_selector"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f, fill = false)) {
+                Text(
+                    text = if (isPro) "CREWBID PRO" else "CREWBID",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = activeBidName ?: "Select Facility",
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(Icons.Default.ArrowDropDown, contentDescription = "Switch building")
+        }
+
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { onExpandChange(false) },
+        ) {
+            bids.forEach { bid ->
+                DropdownMenuItem(
+                    text = { Text("${bid.buildingName} (${bid.rooms.size} rooms)") },
+                    onClick = {
+                        onSelectBid(bid.id)
+                        onExpandChange(false)
+                    },
+                )
+            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                leadingIcon = { Icon(Icons.Default.AddBusiness, contentDescription = null) },
+                text = { Text("New Building Bid") },
+                onClick = {
+                    onExpandChange(false)
+                    onNewBuilding()
+                },
+            )
+            if (hasActiveBid) {
+                DropdownMenuItem(
+                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                    text = { Text("Edit Building Profile") },
+                    onClick = {
+                        onExpandChange(false)
+                        onEditBuilding()
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable

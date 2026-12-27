@@ -60,72 +60,7 @@ fun MarginLedgerPane(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "waterfall_card") {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("MONTHLY CONTRACT BID", style = MaterialTheme.typography.labelSmall)
-                            Text(
-                                text = String.format(Locale.US, "$%,.2f / mo", ledger.monthlyContractPrice),
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.testTag("ledger_contract_price"),
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("GROSS MARGIN", style = MaterialTheme.typography.labelSmall)
-                            Text(
-                                text = String.format(Locale.US, "%.1f%%", ledger.actualMarginPercent),
-                                style = TabularMetricStyle,
-                                color = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.testTag("ledger_margin_percent"),
-                            )
-                        }
-                    }
-
-                    MarginWaterfallCanvas(ledger = ledger, compact = false)
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        MetricTile(
-                            label = "Monthly Hours",
-                            value = String.format(Locale.US, "%.1f hrs", ledger.monthlyLaborHours),
-                            modifier = Modifier.fillMaxWidth(0.46f),
-                        )
-                        MetricTile(
-                            label = "Crew / Service Night",
-                            value = String.format(Locale.US, "%.2f hrs", ledger.crewHoursPerVisitNight),
-                            modifier = Modifier.fillMaxWidth(0.46f),
-                        )
-                        MetricTile(
-                            label = "Effective Bill Rate",
-                            value = String.format(Locale.US, "$%.2f / hr", ledger.effectiveHourlyBillRate),
-                            modifier = Modifier.fillMaxWidth(0.46f),
-                        )
-                        MetricTile(
-                            label = "Price / Cleanable Sq Ft",
-                            value = String.format(Locale.US, "$%.3f / sf", ledger.pricePerSqFt),
-                            modifier = Modifier.fillMaxWidth(0.46f),
-                        )
-                    }
-                }
-            }
+            WaterfallSummaryCard(ledger = ledger)
         }
 
         item(key = "rate_sliders") {
@@ -148,6 +83,77 @@ fun MarginLedgerPane(
 
         item(key = "ledger_spacer") {
             Spacer(modifier = Modifier.height(72.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WaterfallSummaryCard(ledger: BidLedgerResult) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("MONTHLY CONTRACT BID", style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        text = String.format(Locale.US, "$%,.2f / mo", ledger.monthlyContractPrice),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.testTag("ledger_contract_price"),
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("GROSS MARGIN", style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        text = String.format(Locale.US, "%.1f%%", ledger.actualMarginPercent),
+                        style = TabularMetricStyle,
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.testTag("ledger_margin_percent"),
+                    )
+                }
+            }
+
+            MarginWaterfallCanvas(ledger = ledger, compact = false)
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                MetricTile(
+                    label = "Monthly Hours",
+                    value = String.format(Locale.US, "%.1f hrs", ledger.monthlyLaborHours),
+                    modifier = Modifier.fillMaxWidth(0.46f),
+                )
+                MetricTile(
+                    label = "Crew / Service Night",
+                    value = String.format(Locale.US, "%.2f hrs", ledger.crewHoursPerVisitNight),
+                    modifier = Modifier.fillMaxWidth(0.46f),
+                )
+                MetricTile(
+                    label = "Effective Bill Rate",
+                    value = String.format(Locale.US, "$%.2f / hr", ledger.effectiveHourlyBillRate),
+                    modifier = Modifier.fillMaxWidth(0.46f),
+                )
+                MetricTile(
+                    label = "Price / Cleanable Sq Ft",
+                    value = String.format(Locale.US, "$%.3f / sf", ledger.pricePerSqFt),
+                    modifier = Modifier.fillMaxWidth(0.46f),
+                )
+            }
         }
     }
 }

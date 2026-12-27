@@ -117,151 +117,234 @@ fun CrewBidApp(
                 .fillMaxSize()
                 .semantics { testTagsAsResourceId = true },
         ) {
-            if (state.currentScreen == AppScreen.SETTINGS_PRO) {
-                BackHandler { viewModel.navigate(screen = AppScreen.WORKSPACE) }
-                SettingsAndProScreen(
-                    state = state,
-                    snackbarHostState = snackbarHostState,
-                    onBack = { viewModel.navigate(screen = AppScreen.WORKSPACE) },
-                    onPurchaseProduct = { productId ->
-                        if (activity != null) {
-                            viewModel.triggerBilling(activity, productId)
-                        }
-                    },
-                    onRestorePurchases = {
-                        if (activity != null) {
-                            viewModel.triggerBilling(activity, null)
-                        }
-                    },
-                    onToggleDebugProPreview = viewModel::setDebugProPreview,
-                    onToggleDynamicColor = viewModel::setUseDynamicColor,
-                    onSaveCustomRates = viewModel::saveCustomRates,
-                    onGoogleSignIn = { viewModel.handleCloudSyncAction(activity) },
-                    onSyncNow = { viewModel.handleCloudSyncAction(activity, syncNow = true) },
-                    onSignOut = { viewModel.handleCloudSyncAction(activity, signOut = true) },
-                )
-            } else {
-                BidWorkspaceScreen(
-                    state = state,
-                    snackbarHostState = snackbarHostState,
-                    onSelectBid = viewModel::selectBid,
-                    onNewBuilding = {
-                        isNewBuildingDialog = true
-                        showBuildingDialog = true
-                    },
-                    onEditBuilding = {
-                        isNewBuildingDialog = false
-                        showBuildingDialog = true
-                    },
-                    onSelectWorkspaceMode = { mode -> viewModel.navigate(workspaceMode = mode) },
-                    onAddRoom = {
-                        editingRoom = null
-                        showRoomSheet = true
-                    },
-                    onEditRoom = { room ->
-                        editingRoom = room
-                        showRoomSheet = true
-                    },
-                    onAdjustRoomFrequency = viewModel::adjustRoomFrequency,
-                    onDeleteRoom = viewModel::deleteRoom,
-                    onUpdateFinancials = viewModel::updateFinancials,
-                    onAdjustShiftHeadcount = viewModel::adjustShiftHeadcount,
-                    onAddShift = viewModel::addShift,
-                    onGenerateAiScope = viewModel::generateAiScope,
-                    onApplyAiToCurrentBid = { viewModel.applyAiRoomsToActiveBid(createNewBuilding = false) },
-                    onCreateNewBidFromAi = { viewModel.applyAiRoomsToActiveBid(createNewBuilding = true) },
-                    onOpenExport = { showExportSheet = true },
-                    onOpenSettings = { viewModel.navigate(screen = AppScreen.SETTINGS_PRO) },
-                )
-            }
+            CrewBidScreenRouter(
+                state = state,
+                activity = activity,
+                snackbarHostState = snackbarHostState,
+                viewModel = viewModel,
+                onNewBuilding = {
+                    isNewBuildingDialog = true
+                    showBuildingDialog = true
+                },
+                onEditBuilding = {
+                    isNewBuildingDialog = false
+                    showBuildingDialog = true
+                },
+                onAddRoom = {
+                    editingRoom = null
+                    showRoomSheet = true
+                },
+                onEditRoom = { room ->
+                    editingRoom = room
+                    showRoomSheet = true
+                },
+                onOpenExport = { showExportSheet = true },
+            )
 
-            if (showRoomSheet) {
-                RoomEditorSheet(
-                    initialRoom = editingRoom,
-                    bidId = state.activeBid?.id ?: "bid-default",
-                    onDismiss = { showRoomSheet = false },
-                    onSave = { room ->
-                        viewModel.saveRoom(room)
-                        showRoomSheet = false
-                    },
-                    onDelete = { roomId ->
-                        viewModel.deleteRoom(roomId)
-                        showRoomSheet = false
-                    },
-                )
-            }
-
-            if (showBuildingDialog) {
-                BuildingDialog(
-                    existingBid = state.activeBid,
-                    isNew = isNewBuildingDialog,
-                    canDelete = state.bids.size > 1,
-                    onDismiss = { showBuildingDialog = false },
-                    onSave = { name, client, facility, status ->
-                        viewModel.saveBuildingBid(name, client, facility, status, isNewBuildingDialog)
-                        showBuildingDialog = false
-                    },
-                    onDelete = {
-                        viewModel.deleteActiveBid()
-                        showBuildingDialog = false
-                    },
-                )
-            }
-
-            if (showExportSheet && state.activeBid != null) {
-                ProposalExportSheet(
-                    buildingName = state.activeBid?.buildingName.orEmpty(),
-                    csvPreview = viewModel.buildCsvOrTextExport(asCsv = true),
-                    isPro = state.entitlement.isPro,
-                    onDismiss = { showExportSheet = false },
-                    onCopyPlainText = {
-                        val text = viewModel.buildCsvOrTextExport(asCsv = false)
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("CrewBid Scope", text))
-                        viewModel.showMessage("Copied scope summary to clipboard")
-                    },
-                    onSharePlainText = {
-                        sharePlainText(context, viewModel.buildCsvOrTextExport(asCsv = false))
-                    },
-                    onSaveCsv = {
-                        val slug = (state.activeBid?.buildingName ?: "crewbid").replace(" ", "_")
-                        createCsvLauncher.launch("${slug}_scope.csv")
-                    },
-                    onShareCsv = {
-                        sharePlainText(context, viewModel.buildCsvOrTextExport(asCsv = true))
-                    },
-                    onExportJsonBackup = {
-                        createJsonLauncher.launch("crewbid_backup.json")
-                    },
-                    onImportJsonBackup = {
-                        importJsonLauncher.launch(arrayOf("application/json", "text/*"))
-                    },
-                    onGeneratePdfProposal = {
-                        scope.launch {
-                            val pdfFile = viewModel.generateProposalPdf()
-                            if (pdfFile != null) {
-                                val uri = FileProvider.getUriForFile(
-                                    context,
-                                    "${BuildConfig.APPLICATION_ID}.fileprovider",
-                                    pdfFile,
-                                )
-                                val intent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "application/pdf"
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(Intent.createChooser(intent, "Share CrewBid Proposal PDF"))
-                            }
-                        }
-                    },
-                    onOpenProUpgrade = {
-                        showExportSheet = false
-                        viewModel.navigate(screen = AppScreen.SETTINGS_PRO)
-                    },
-                )
-            }
+            CrewBidModalOverlays(
+                state = state,
+                context = context,
+                scope = scope,
+                viewModel = viewModel,
+                editingRoom = editingRoom,
+                showRoomSheet = showRoomSheet,
+                showBuildingDialog = showBuildingDialog,
+                isNewBuildingDialog = isNewBuildingDialog,
+                showExportSheet = showExportSheet,
+                onDismissRoomSheet = { showRoomSheet = false },
+                onDismissBuildingDialog = { showBuildingDialog = false },
+                onDismissExportSheet = { showExportSheet = false },
+                onLaunchCsv = { slug -> createCsvLauncher.launch("${slug}_scope.csv") },
+                onLaunchJsonExport = { createJsonLauncher.launch("crewbid_backup.json") },
+                onLaunchJsonImport = { importJsonLauncher.launch(arrayOf("application/json", "text/*")) },
+            )
         }
     }
+}
+
+@Composable
+private fun CrewBidScreenRouter(
+    state: CrewBidUiState,
+    activity: Activity?,
+    snackbarHostState: SnackbarHostState,
+    viewModel: CrewBidViewModel,
+    onNewBuilding: () -> Unit,
+    onEditBuilding: () -> Unit,
+    onAddRoom: () -> Unit,
+    onEditRoom: (RoomSpec) -> Unit,
+    onOpenExport: () -> Unit,
+) {
+    if (state.currentScreen == AppScreen.SETTINGS_PRO) {
+        BackHandler { viewModel.navigate(screen = AppScreen.WORKSPACE) }
+        SettingsAndProScreen(
+            state = state,
+            snackbarHostState = snackbarHostState,
+            onBack = { viewModel.navigate(screen = AppScreen.WORKSPACE) },
+            onPurchaseProduct = { productId ->
+                if (activity != null) {
+                    viewModel.triggerBilling(activity, productId)
+                }
+            },
+            onRestorePurchases = {
+                if (activity != null) {
+                    viewModel.triggerBilling(activity, null)
+                }
+            },
+            onToggleDebugProPreview = viewModel::setDebugProPreview,
+            onToggleDynamicColor = viewModel::setUseDynamicColor,
+            onSaveCustomRates = viewModel::saveCustomRates,
+            onGoogleSignIn = { viewModel.handleCloudSyncAction(activity) },
+            onSyncNow = { viewModel.handleCloudSyncAction(activity, syncNow = true) },
+            onSignOut = { viewModel.handleCloudSyncAction(activity, signOut = true) },
+        )
+    } else {
+        BidWorkspaceScreen(
+            state = state,
+            snackbarHostState = snackbarHostState,
+            onSelectBid = viewModel::selectBid,
+            onNewBuilding = onNewBuilding,
+            onEditBuilding = onEditBuilding,
+            onSelectWorkspaceMode = { mode -> viewModel.navigate(workspaceMode = mode) },
+            onAddRoom = onAddRoom,
+            onEditRoom = onEditRoom,
+            onAdjustRoomFrequency = viewModel::adjustRoomFrequency,
+            onDeleteRoom = viewModel::deleteRoom,
+            onUpdateFinancials = viewModel::updateFinancials,
+            onAdjustShiftHeadcount = viewModel::adjustShiftHeadcount,
+            onAddShift = viewModel::addShift,
+            onGenerateAiScope = viewModel::generateAiScope,
+            onApplyAiToCurrentBid = { viewModel.applyAiRoomsToActiveBid(createNewBuilding = false) },
+            onCreateNewBidFromAi = { viewModel.applyAiRoomsToActiveBid(createNewBuilding = true) },
+            onOpenExport = onOpenExport,
+            onOpenSettings = { viewModel.navigate(screen = AppScreen.SETTINGS_PRO) },
+        )
+    }
+}
+
+@Composable
+private fun CrewBidModalOverlays(
+    state: CrewBidUiState,
+    context: Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    viewModel: CrewBidViewModel,
+    editingRoom: RoomSpec?,
+    showRoomSheet: Boolean,
+    showBuildingDialog: Boolean,
+    isNewBuildingDialog: Boolean,
+    showExportSheet: Boolean,
+    onDismissRoomSheet: () -> Unit,
+    onDismissBuildingDialog: () -> Unit,
+    onDismissExportSheet: () -> Unit,
+    onLaunchCsv: (String) -> Unit,
+    onLaunchJsonExport: () -> Unit,
+    onLaunchJsonImport: () -> Unit,
+) {
+    if (showRoomSheet) {
+        RoomEditorSheet(
+            initialRoom = editingRoom,
+            bidId = state.activeBid?.id ?: "bid-default",
+            onDismiss = onDismissRoomSheet,
+            onSave = { room ->
+                viewModel.saveRoom(room)
+                onDismissRoomSheet()
+            },
+            onDelete = { roomId ->
+                viewModel.deleteRoom(roomId)
+                onDismissRoomSheet()
+            },
+        )
+    }
+
+    if (showBuildingDialog) {
+        BuildingDialog(
+            existingBid = state.activeBid,
+            isNew = isNewBuildingDialog,
+            canDelete = state.bids.size > 1,
+            onDismiss = onDismissBuildingDialog,
+            onSave = { name, client, facility, status ->
+                viewModel.saveBuildingBid(name, client, facility, status, isNewBuildingDialog)
+                onDismissBuildingDialog()
+            },
+            onDelete = {
+                viewModel.deleteActiveBid()
+                onDismissBuildingDialog()
+            },
+        )
+    }
+
+    if (showExportSheet && state.activeBid != null) {
+        CrewBidExportOverlay(
+            buildingName = state.activeBid?.buildingName.orEmpty(),
+            isPro = state.entitlement.isPro,
+            context = context,
+            scope = scope,
+            viewModel = viewModel,
+            onDismiss = onDismissExportSheet,
+            onLaunchCsv = onLaunchCsv,
+            onLaunchJsonExport = onLaunchJsonExport,
+            onLaunchJsonImport = onLaunchJsonImport,
+        )
+    }
+}
+
+@Composable
+private fun CrewBidExportOverlay(
+    buildingName: String,
+    isPro: Boolean,
+    context: Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    viewModel: CrewBidViewModel,
+    onDismiss: () -> Unit,
+    onLaunchCsv: (String) -> Unit,
+    onLaunchJsonExport: () -> Unit,
+    onLaunchJsonImport: () -> Unit,
+) {
+    ProposalExportSheet(
+        buildingName = buildingName,
+        csvPreview = viewModel.buildCsvOrTextExport(asCsv = true),
+        isPro = isPro,
+        onDismiss = onDismiss,
+        onCopyPlainText = {
+            val text = viewModel.buildCsvOrTextExport(asCsv = false)
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("CrewBid Scope", text))
+            viewModel.showMessage("Copied scope summary to clipboard")
+        },
+        onSharePlainText = {
+            sharePlainText(context, viewModel.buildCsvOrTextExport(asCsv = false))
+        },
+        onSaveCsv = {
+            val slug = buildingName.ifBlank { "crewbid" }.replace(" ", "_")
+            onLaunchCsv(slug)
+        },
+        onShareCsv = {
+            sharePlainText(context, viewModel.buildCsvOrTextExport(asCsv = true))
+        },
+        onExportJsonBackup = onLaunchJsonExport,
+        onImportJsonBackup = onLaunchJsonImport,
+        onGeneratePdfProposal = {
+            scope.launch {
+                val pdfFile = viewModel.generateProposalPdf()
+                if (pdfFile != null) {
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        "${BuildConfig.APPLICATION_ID}.fileprovider",
+                        pdfFile,
+                    )
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/pdf"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(Intent.createChooser(intent, "Share CrewBid Proposal PDF"))
+                }
+            }
+        },
+        onOpenProUpgrade = {
+            onDismiss()
+            viewModel.navigate(screen = AppScreen.SETTINGS_PRO)
+        },
+    )
 }
 
 private fun sharePlainText(

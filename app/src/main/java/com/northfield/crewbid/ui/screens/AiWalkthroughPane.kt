@@ -91,183 +91,227 @@ fun AiWalkthroughPane(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "ai_input_card") {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (isPro) Icons.Default.AutoAwesome else Icons.Default.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = "AI Walkthrough-to-Scope Builder",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    Text(
-                        text = "Powered by Firebase AI Logic (gemini-2.5-flash) with offline smart parser fallback.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            AiWalkthroughInputCard(
+                isPro = isPro,
+                isGenerating = isGenerating,
+                notes = notes,
+                photoLabel = photoLabel,
+                onNotesChange = { notes = it },
+                onPickPhoto = {
+                    photoPicker.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                     )
-
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(
-                            onClick = {
-                                notes = "Medical clinic waiting lobby 800 sqft VCT 5x/wk\n" +
-                                    "6 exam rooms 1440 sqft VCT 6 sinks 5x/wk\n" +
-                                    "Staff breakroom 360 sqft tile 2 sinks 5x/wk"
-                            },
-                            label = { Text("Medical Template") },
-                        )
-                        AssistChip(
-                            onClick = {
-                                notes = "Showroom floor 3200 sqft concrete 4 glass doors 6x/wk\n" +
-                                    "Back office 650 sqft carpet 4 desks 3x/wk\n" +
-                                    "Customer restrooms 320 sqft tile 3 toilets 2 sinks 6x/wk"
-                            },
-                            label = { Text("Retail Template") },
-                        )
+                },
+                onGenerate = {
+                    if (isPro) {
+                        onGenerateScope(notes, selectedBitmap)
+                    } else {
+                        onOpenProUpgrade()
                     }
-
-                    OutlinedTextField(
-                        value = notes,
-                        onValueChange = { notes = it },
-                        label = { Text("Walkthrough Voice / Field Notes") },
-                        minLines = 4,
-                        maxLines = 7,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("ai_notes_input"),
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                photoPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                )
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(
-                                text = if (photoLabel == null) " Attach Photo" else " Photo Ready",
-                                modifier = Modifier.padding(start = 4.dp),
-                            )
-                        }
-                        Button(
-                            onClick = {
-                                if (isPro) {
-                                    onGenerateScope(notes, selectedBitmap)
-                                } else {
-                                    onOpenProUpgrade()
-                                }
-                            },
-                            enabled = !isGenerating,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("generate_ai_scope_button"),
-                        ) {
-                            if (isGenerating) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            } else {
-                                Text(if (isPro) "Build Scope" else "Unlock Pro AI")
-                            }
-                        }
-                    }
-                }
-            }
+                },
+            )
         }
 
         if (draftResult != null) {
             item(key = "draft_header") {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = if (draftResult.mode == WalkthroughGenerationMode.LIVE_GEMINI) {
-                                "GEMINI 2.5 FLASH DRAFT"
-                            } else {
-                                "OFFLINE SMART PARSER DRAFT"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Text(
-                            text = "${draftResult.buildingName} (${draftResult.rooms.size} rooms)",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Button(
-                                onClick = onApplyToCurrentBid,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("ai_append_rooms_button"),
-                            ) {
-                                Text("Add to Bid")
-                            }
-                            OutlinedButton(
-                                onClick = onCreateNewBidFromAi,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("ai_new_bid_button"),
-                            ) {
-                                Text("New Building")
-                            }
-                        }
-                    }
-                }
+                AiDraftHeaderCard(
+                    draftResult = draftResult,
+                    onApplyToCurrentBid = onApplyToCurrentBid,
+                    onCreateNewBidFromAi = onCreateNewBidFromAi,
+                )
             }
 
             items(items = draftResult.rooms, key = { it.id }) { room ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(room.name, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            text = "${room.cleanableSqFt} sq ft · ${room.floorType.shortCode} · " +
-                                "${room.frequencyPerWeek}x/wk · ${room.fixtures.totalFixtures} fixtures",
-                            style = TabularCompactStyle,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        room.tasks.take(3).forEach { task ->
-                            Text("• $task", style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
+                AiDraftRoomCard(room = room)
             }
         }
 
         item(key = "ai_bottom_spacer") {
             Spacer(modifier = Modifier.height(72.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AiWalkthroughInputCard(
+    isPro: Boolean,
+    isGenerating: Boolean,
+    notes: String,
+    photoLabel: String?,
+    onNotesChange: (String) -> Unit,
+    onPickPhoto: () -> Unit,
+    onGenerate: () -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = if (isPro) Icons.Default.AutoAwesome else Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = "AI Walkthrough-to-Scope Builder",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            Text(
+                text = "Powered by Firebase AI Logic (gemini-2.5-flash) with offline smart parser fallback.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AssistChip(
+                    onClick = {
+                        onNotesChange(
+                            "Medical clinic waiting lobby 800 sqft VCT 5x/wk\n" +
+                                "6 exam rooms 1440 sqft VCT 6 sinks 5x/wk\n" +
+                                "Staff breakroom 360 sqft tile 2 sinks 5x/wk",
+                        )
+                    },
+                    label = { Text("Medical Template") },
+                )
+                AssistChip(
+                    onClick = {
+                        onNotesChange(
+                            "Showroom floor 3200 sqft concrete 4 glass doors 6x/wk\n" +
+                                "Back office 650 sqft carpet 4 desks 3x/wk\n" +
+                                "Customer restrooms 320 sqft tile 3 toilets 2 sinks 6x/wk",
+                        )
+                    },
+                    label = { Text("Retail Template") },
+                )
+            }
+
+            OutlinedTextField(
+                value = notes,
+                onValueChange = onNotesChange,
+                label = { Text("Walkthrough Voice / Field Notes") },
+                minLines = 4,
+                maxLines = 7,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ai_notes_input"),
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onPickPhoto,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(
+                        text = if (photoLabel == null) " Attach Photo" else " Photo Ready",
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                }
+                Button(
+                    onClick = onGenerate,
+                    enabled = !isGenerating,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("generate_ai_scope_button"),
+                ) {
+                    if (isGenerating) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(if (isPro) "Build Scope" else "Unlock Pro AI")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiDraftHeaderCard(
+    draftResult: WalkthroughScopeResult,
+    onApplyToCurrentBid: () -> Unit,
+    onCreateNewBidFromAi: () -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = if (draftResult.mode == WalkthroughGenerationMode.LIVE_GEMINI) {
+                    "GEMINI 2.5 FLASH DRAFT"
+                } else {
+                    "OFFLINE SMART PARSER DRAFT"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Text(
+                text = "${draftResult.buildingName} (${draftResult.rooms.size} rooms)",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Button(
+                    onClick = onApplyToCurrentBid,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("ai_append_rooms_button"),
+                ) {
+                    Text("Add to Bid")
+                }
+                OutlinedButton(
+                    onClick = onCreateNewBidFromAi,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("ai_new_bid_button"),
+                ) {
+                    Text("New Building")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiDraftRoomCard(room: com.northfield.crewbid.domain.RoomSpec) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(room.name, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = "${room.cleanableSqFt} sq ft · ${room.floorType.shortCode} · " +
+                    "${room.frequencyPerWeek}x/wk · ${room.fixtures.totalFixtures} fixtures",
+                style = TabularCompactStyle,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            room.tasks.take(3).forEach { task ->
+                Text("• $task", style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

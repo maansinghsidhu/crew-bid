@@ -241,46 +241,61 @@ private fun RoomTreeCard(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            RoomCardFrequencyBar(
+                index = index,
+                monthlyHours = calc.monthlyHours,
+                frequencyPerWeek = room.frequencyPerWeek,
+                onAdjustFrequency = onAdjustFrequency,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RoomCardFrequencyBar(
+    index: Int,
+    monthlyHours: Double,
+    frequencyPerWeek: Int,
+    onAdjustFrequency: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = String.format(Locale.US, "%.1f hrs/mo", monthlyHours),
+            style = TabularMetricStyle.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = { onAdjustFrequency(-1) },
+                enabled = frequencyPerWeek > 1,
+                modifier = Modifier.testTag("room_freq_dec_$index"),
+            ) {
+                Icon(Icons.Default.Remove, contentDescription = "Decrease weekly frequency")
+            }
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = MaterialTheme.shapes.small,
             ) {
                 Text(
-                    text = String.format(Locale.US, "%.1f hrs/mo", calc.monthlyHours),
-                    style = TabularMetricStyle.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    text = "${frequencyPerWeek}x/wk",
+                    style = TabularCompactStyle,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier
+                        .widthIn(min = 48.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("room_freq_val_$index"),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { onAdjustFrequency(-1) },
-                        enabled = room.frequencyPerWeek > 1,
-                        modifier = Modifier.testTag("room_freq_dec_$index"),
-                    ) {
-                        Icon(Icons.Default.Remove, contentDescription = "Decrease weekly frequency")
-                    }
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = MaterialTheme.shapes.small,
-                    ) {
-                        Text(
-                            text = "${room.frequencyPerWeek}x/wk",
-                            style = TabularCompactStyle,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier
-                                .widthIn(min = 48.dp)
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                                .testTag("room_freq_val_$index"),
-                        )
-                    }
-                    IconButton(
-                        onClick = { onAdjustFrequency(1) },
-                        enabled = room.frequencyPerWeek < 7,
-                        modifier = Modifier.testTag("room_freq_inc_$index"),
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = "Increase weekly frequency")
-                    }
-                }
+            }
+            IconButton(
+                onClick = { onAdjustFrequency(1) },
+                enabled = frequencyPerWeek < 7,
+                modifier = Modifier.testTag("room_freq_inc_$index"),
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Increase weekly frequency")
             }
         }
     }

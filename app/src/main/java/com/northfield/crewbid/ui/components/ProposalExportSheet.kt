@@ -89,97 +89,20 @@ fun ProposalExportSheet(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedButton(
-                    onClick = onCopyPlainText,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("copy_scope_text_button"),
-                ) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = null)
-                    Text(" Copy Text", modifier = Modifier.padding(start = 6.dp))
-                }
-                OutlinedButton(
-                    onClick = onSharePlainText,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("share_scope_text_button"),
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = null)
-                    Text(" Share Text", modifier = Modifier.padding(start = 6.dp))
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Button(
-                    onClick = onSaveCsv,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("save_csv_button"),
-                ) {
-                    Icon(Icons.Default.Download, contentDescription = null)
-                    Text(" Save CSV", modifier = Modifier.padding(start = 6.dp))
-                }
-                OutlinedButton(
-                    onClick = onShareCsv,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("share_csv_button"),
-                ) {
-                    Icon(Icons.Default.Description, contentDescription = null)
-                    Text(" Share CSV", modifier = Modifier.padding(start = 6.dp))
-                }
-            }
+            ExportPrimaryActions(
+                onCopyPlainText = onCopyPlainText,
+                onSharePlainText = onSharePlainText,
+                onSaveCsv = onSaveCsv,
+                onShareCsv = onShareCsv,
+            )
 
             HorizontalDivider()
 
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isPro) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    },
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (isPro) Icons.Default.PictureAsPdf else Icons.Default.Lock,
-                            contentDescription = null,
-                        )
-                        Text(
-                            text = "Branded Commercial Proposal PDF",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    Text(
-                        text = "Generates a client-ready ISSA frequency matrix & signature proposal PDF.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Button(
-                        onClick = if (isPro) onGeneratePdfProposal else onOpenProUpgrade,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("export_pdf_button"),
-                    ) {
-                        Text(if (isPro) "Generate & Share Proposal PDF" else "Unlock PDF Proposals with Pro")
-                    }
-                }
-            }
+            ProPdfProposalCard(
+                isPro = isPro,
+                onGeneratePdfProposal = onGeneratePdfProposal,
+                onOpenProUpgrade = onOpenProUpgrade,
+            )
 
             HorizontalDivider()
             Text("JSON Portfolio Backup", style = MaterialTheme.typography.titleSmall)
@@ -205,6 +128,111 @@ fun ProposalExportSheet(
                     Icon(Icons.Default.UploadFile, contentDescription = null)
                     Text(" Import JSON", modifier = Modifier.padding(start = 6.dp))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExportPrimaryActions(
+    onCopyPlainText: () -> Unit,
+    onSharePlainText: () -> Unit,
+    onSaveCsv: () -> Unit,
+    onShareCsv: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedButton(
+            onClick = onCopyPlainText,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("copy_scope_text_button"),
+        ) {
+            Icon(Icons.Default.ContentCopy, contentDescription = null)
+            Text(" Copy Text", modifier = Modifier.padding(start = 6.dp))
+        }
+        OutlinedButton(
+            onClick = onSharePlainText,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("share_scope_text_button"),
+        ) {
+            Icon(Icons.Default.Share, contentDescription = null)
+            Text(" Share Text", modifier = Modifier.padding(start = 6.dp))
+        }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Button(
+            onClick = onSaveCsv,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("save_csv_button"),
+        ) {
+            Icon(Icons.Default.Download, contentDescription = null)
+            Text(" Save CSV", modifier = Modifier.padding(start = 6.dp))
+        }
+        OutlinedButton(
+            onClick = onShareCsv,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("share_csv_button"),
+        ) {
+            Icon(Icons.Default.Description, contentDescription = null)
+            Text(" Share CSV", modifier = Modifier.padding(start = 6.dp))
+        }
+    }
+}
+
+@Composable
+private fun ProPdfProposalCard(
+    isPro: Boolean,
+    onGeneratePdfProposal: () -> Unit,
+    onOpenProUpgrade: () -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (isPro) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.secondaryContainer
+            },
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = if (isPro) Icons.Default.PictureAsPdf else Icons.Default.Lock,
+                    contentDescription = null,
+                )
+                Text(
+                    text = "Branded Commercial Proposal PDF",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            Text(
+                text = "Generates a client-ready ISSA frequency matrix & signature proposal PDF.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Button(
+                onClick = if (isPro) onGeneratePdfProposal else onOpenProUpgrade,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("export_pdf_button"),
+            ) {
+                Text(if (isPro) "Generate & Share Proposal PDF" else "Unlock PDF Proposals with Pro")
             }
         }
     }

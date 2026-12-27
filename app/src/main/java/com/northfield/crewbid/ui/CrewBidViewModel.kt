@@ -26,6 +26,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.util.UUID
 
+// Unified workspace ViewModel coordinating bid CRUD, financials, AI walkthroughs, and billing.
+@Suppress("TooManyFunctions")
 class CrewBidViewModel(
     private val bidRepository: BidRepository,
     private val prefsRepository: UserPreferencesRepository,

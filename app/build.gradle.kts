@@ -9,11 +9,12 @@ plugins {
 }
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
-val keystoreProperties = Properties().apply {
-    if (keystorePropertiesFile.exists()) {
-        keystorePropertiesFile.inputStream().use { load(it) }
+val keystoreProperties =
+    Properties().apply {
+        if (keystorePropertiesFile.exists()) {
+            keystorePropertiesFile.inputStream().use { load(it) }
+        }
     }
-}
 
 fun resolveKeystoreFile(rawPath: String?): File? {
     if (rawPath.isNullOrBlank()) return null
@@ -48,8 +49,9 @@ android {
             val envKeyAlias = System.getenv("PLAY_KEY_ALIAS")
             val envKeyPassword = System.getenv("PLAY_KEY_PASSWORD")
 
-            val resolvedFile = resolveKeystoreFile(envPath)
-                ?: resolveKeystoreFile(keystoreProperties.getProperty("storeFile"))
+            val resolvedFile =
+                resolveKeystoreFile(envPath)
+                    ?: resolveKeystoreFile(keystoreProperties.getProperty("storeFile"))
             if (resolvedFile != null) {
                 storeFile = resolvedFile
                 storePassword = envStorePassword ?: keystoreProperties.getProperty("storePassword")

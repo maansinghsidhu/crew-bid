@@ -124,28 +124,39 @@ private fun WidgetContent(
 
         Spacer(modifier = GlanceModifier.height(10.dp))
 
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Button(
-                text = "+ New Walkthrough",
-                onClick = actionStartActivity(walkthroughIntent),
-                colors = ButtonDefaults.buttonColors(
-                    backgroundColor = ColorProvider(R.color.widget_button_bg),
-                    contentColor = ColorProvider(R.color.widget_button_fg),
-                ),
-            )
-            Spacer(modifier = GlanceModifier.width(8.dp))
-            Button(
-                text = "Ledger",
-                onClick = actionStartActivity(openAppIntent),
-                colors = ButtonDefaults.buttonColors(
-                    backgroundColor = ColorProvider(R.color.widget_secondary_bg),
-                    contentColor = ColorProvider(R.color.widget_primary_text),
-                ),
-            )
-        }
+        WidgetActionButtons(
+            walkthroughIntent = walkthroughIntent,
+            openAppIntent = openAppIntent,
+        )
+    }
+}
+
+@Composable
+private fun WidgetActionButtons(
+    walkthroughIntent: Intent,
+    openAppIntent: Intent,
+) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Button(
+            text = "+ New Walkthrough",
+            onClick = actionStartActivity(walkthroughIntent),
+            colors = ButtonDefaults.buttonColors(
+                backgroundColor = ColorProvider(R.color.widget_button_bg),
+                contentColor = ColorProvider(R.color.widget_button_fg),
+            ),
+        )
+        Spacer(modifier = GlanceModifier.width(8.dp))
+        Button(
+            text = "Ledger",
+            onClick = actionStartActivity(openAppIntent),
+            colors = ButtonDefaults.buttonColors(
+                backgroundColor = ColorProvider(R.color.widget_secondary_bg),
+                contentColor = ColorProvider(R.color.widget_primary_text),
+            ),
+        )
     }
 }
 

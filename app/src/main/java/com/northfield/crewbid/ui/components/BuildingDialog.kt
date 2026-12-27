@@ -88,18 +88,12 @@ fun BuildingDialog(
                     }
                 }
                 if (!isNew && canDelete) {
-                    if (confirmDelete) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { confirmDelete = false }) { Text("Keep") }
-                            TextButton(onClick = onDelete) {
-                                Text("Confirm Delete", color = MaterialTheme.colorScheme.error)
-                            }
-                        }
-                    } else {
-                        TextButton(onClick = { confirmDelete = true }) {
-                            Text("Delete Building Bid", color = MaterialTheme.colorScheme.error)
-                        }
-                    }
+                    BuildingDeleteSection(
+                        confirmDelete = confirmDelete,
+                        onRequestConfirm = { confirmDelete = true },
+                        onCancelConfirm = { confirmDelete = false },
+                        onDelete = onDelete,
+                    )
                 }
             }
         },
@@ -117,4 +111,25 @@ fun BuildingDialog(
             }
         },
     )
+}
+
+@Composable
+private fun BuildingDeleteSection(
+    confirmDelete: Boolean,
+    onRequestConfirm: () -> Unit,
+    onCancelConfirm: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    if (confirmDelete) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onCancelConfirm) { Text("Keep") }
+            TextButton(onClick = onDelete) {
+                Text("Confirm Delete", color = MaterialTheme.colorScheme.error)
+            }
+        }
+    } else {
+        TextButton(onClick = onRequestConfirm) {
+            Text("Delete Building Bid", color = MaterialTheme.colorScheme.error)
+        }
+    }
 }

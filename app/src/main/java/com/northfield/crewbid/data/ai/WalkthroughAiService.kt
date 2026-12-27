@@ -187,35 +187,13 @@ class WalkthroughAiService(
         index: Int,
     ): AiRoomDraft {
         val lower = line.lowercase()
-        val preset = when {
-            "restroom" in lower || "bath" in lower || "toilet" in lower -> RoomPreset.RESTROOM
-            "lobby" in lower || "reception" in lower || "entry" in lower -> RoomPreset.LOBBY_RECEPTION
-            "exam" in lower || "clinic" in lower || "medical" in lower -> RoomPreset.EXAM_ROOM
-            "class" in lower || "school" in lower -> RoomPreset.CLASSROOM
-            "break" in lower || "kitchen" in lower || "lunch" in lower -> RoomPreset.BREAKROOM
-            "retail" in lower || "store" in lower || "sales" in lower -> RoomPreset.RETAIL_FLOOR
-            "conf" in lower || "boardroom" in lower -> RoomPreset.CONFERENCE_ROOM
-            else -> RoomPreset.OFFICE_SUITE
-        }
-        val floor = when {
-            "tile" in lower || "ceramic" in lower -> FloorType.CERAMIC_TILE
-            "vct" in lower || "vinyl" in lower -> FloorType.VCT
-            "wood" in lower || "hardwood" in lower -> FloorType.HARDWOOD
-            "concrete" in lower -> FloorType.CONCRETE
-            "carpet" in lower -> FloorType.CARPET
-            else -> preset.defaultFloorType
-        }
+        val preset = detectRoomPreset(lower)
+        val floor = detectFloorType(lower, preset)
         val sqFtMatch = Regex("""(\d{2,6})\s*(sq\s*ft|sqft|sf)""", RegexOption.IGNORE_CASE).find(line)
         val sqFt = sqFtMatch?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(50, 200_000)
             ?: preset.defaultSqFt
         val freqMatch = Regex("""([1-7])\s*x""", RegexOption.IGNORE_CASE).find(line)
         val freq = freqMatch?.groupValues?.get(1)?.toIntOrNull() ?: preset.defaultFrequency
-        val toilets = extractFixtureCount(line, "toilet|stall", preset.defaultFixtures.toilets)
-        val urinals = extractFixtureCount(line, "urinal", preset.defaultFixtures.urinals)
-        val sinks = extractFixtureCount(line, "sink|basin", preset.defaultFixtures.sinks)
-        val desks = extractFixtureCount(line, "desk|cubicle|station", preset.defaultFixtures.desks)
-        val glass = extractFixtureCount(line, "glass|door", preset.defaultFixtures.glassDoors)
-
         val cleanName = line.substringBefore(",").substringBefore(":").trim().take(48)
             .ifBlank { "${preset.displayName} ${index + 1}" }
 
@@ -225,15 +203,26 @@ class WalkthroughAiService(
             preset = preset.name,
             floorType = floor.name,
             cleanableSqFt = sqFt,
-            toilets = toilets,
-            urinals = urinals,
-            sinks = sinks,
-            desks = desks,
-            glassDoors = glass,
+            toilets = extractFixtureCount(line, "toilet|stall", preset.defaultFixtures.toilets),
+            urinals = extractFixtureCount(line, "urinal", preset.defaultFixtures.urinals),
+            sinks = extractFixtureCount(line, "sink|basin", preset.defaultFixtures.sinks),
+            desks = extractFixtureCount(line, "desk|cubicle|station", preset.defaultFixtures.desks),
+            glassDoors = extractFixtureCount(line, "glass|door", preset.defaultFixtures.glassDoors),
             frequencyPerWeek = freq,
             tasks = preset.defaultTasks,
         )
     }
+
+    private fun detectRoomPreset(lower: String): RoomPreset =
+        PRESET_KEYWORDS.firstOrNull { (keywords, _) -> keywords.any { it in lower } }?.second
+            ?: RoomPreset.OFFICE_SUITE
+
+    private fun detectFloorType(
+        lower: String,
+        preset: RoomPreset,
+    ): FloorType =
+        FLOOR_KEYWORDS.firstOrNull { (keywords, _) -> keywords.any { it in lower } }?.second
+            ?: preset.defaultFloorType
 
     private fun extractFixtureCount(
         line: String,
@@ -288,6 +277,26 @@ class WalkthroughAiService(
             summary = payload.summary.trim(),
             rooms = mappedRooms,
             mode = mode,
+        )
+    }
+
+    private companion object {
+        val PRESET_KEYWORDS = listOf(
+            listOf("restroom", "bath", "toilet") to RoomPreset.RESTROOM,
+            listOf("lobby", "reception", "entry") to RoomPreset.LOBBY_RECEPTION,
+            listOf("exam", "clinic", "medical") to RoomPreset.EXAM_ROOM,
+            listOf("class", "school") to RoomPreset.CLASSROOM,
+            listOf("break", "kitchen", "lunch") to RoomPreset.BREAKROOM,
+            listOf("retail", "store", "sales") to RoomPreset.RETAIL_FLOOR,
+            listOf("conf", "boardroom") to RoomPreset.CONFERENCE_ROOM,
+        )
+
+        val FLOOR_KEYWORDS = listOf(
+            listOf("tile", "ceramic") to FloorType.CERAMIC_TILE,
+            listOf("vct", "vinyl") to FloorType.VCT,
+            listOf("wood", "hardwood") to FloorType.HARDWOOD,
+            listOf("concrete") to FloorType.CONCRETE,
+            listOf("carpet") to FloorType.CARPET,
         )
     }
 }
