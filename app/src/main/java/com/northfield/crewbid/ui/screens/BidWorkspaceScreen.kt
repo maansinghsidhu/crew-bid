@@ -121,15 +121,37 @@ fun BidWorkspaceScreen(
             val isExpanded = maxWidth >= 600.dp
             if (isExpanded) {
                 ExpandedSplitWorkspace(
-                    state, ledger, onSelectWorkspaceMode, onAddRoom, onEditRoom,
-                    onAdjustRoomFrequency, onDeleteRoom, onUpdateFinancials, onAdjustShiftHeadcount,
-                    onAddShift, onGenerateAiScope, onApplyAiToCurrentBid, onCreateNewBidFromAi, onOpenSettings,
+                    state = state,
+                    ledger = ledger,
+                    onSelectWorkspaceMode = onSelectWorkspaceMode,
+                    onAddRoom = onAddRoom,
+                    onEditRoom = onEditRoom,
+                    onAdjustRoomFrequency = onAdjustRoomFrequency,
+                    onDeleteRoom = onDeleteRoom,
+                    onUpdateFinancials = onUpdateFinancials,
+                    onAdjustShiftHeadcount = onAdjustShiftHeadcount,
+                    onAddShift = onAddShift,
+                    onGenerateAiScope = onGenerateAiScope,
+                    onApplyAiToCurrentBid = onApplyAiToCurrentBid,
+                    onCreateNewBidFromAi = onCreateNewBidFromAi,
+                    onOpenSettings = onOpenSettings,
                 )
             } else {
                 CompactTabbedWorkspace(
-                    state, ledger, onSelectWorkspaceMode, onAddRoom, onEditRoom,
-                    onAdjustRoomFrequency, onDeleteRoom, onUpdateFinancials, onAdjustShiftHeadcount,
-                    onAddShift, onGenerateAiScope, onApplyAiToCurrentBid, onCreateNewBidFromAi, onOpenSettings,
+                    state = state,
+                    ledger = ledger,
+                    onSelectWorkspaceMode = onSelectWorkspaceMode,
+                    onAddRoom = onAddRoom,
+                    onEditRoom = onEditRoom,
+                    onAdjustRoomFrequency = onAdjustRoomFrequency,
+                    onDeleteRoom = onDeleteRoom,
+                    onUpdateFinancials = onUpdateFinancials,
+                    onAdjustShiftHeadcount = onAdjustShiftHeadcount,
+                    onAddShift = onAddShift,
+                    onGenerateAiScope = onGenerateAiScope,
+                    onApplyAiToCurrentBid = onApplyAiToCurrentBid,
+                    onCreateNewBidFromAi = onCreateNewBidFromAi,
+                    onOpenSettings = onOpenSettings,
                 )
             }
         }
@@ -290,16 +312,32 @@ private fun CompactTabbedWorkspace(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         when (state.workspaceMode) {
             WorkspaceMode.ROOM_TREE -> RoomTreePane(
-                state.activeBid, ledger, state.effectiveRates, true,
-                onAddRoom, onEditRoom, onAdjustRoomFrequency, onDeleteRoom,
+                bid = state.activeBid,
+                ledger = ledger,
+                rates = state.effectiveRates,
+                showCompactWaterfall = true,
+                onAddRoom = onAddRoom,
+                onEditRoom = onEditRoom,
+                onAdjustFrequency = onAdjustRoomFrequency,
+                onDeleteRoom = onDeleteRoom,
             )
             WorkspaceMode.MARGIN_LEDGER -> MarginLedgerPane(
-                state.activeBid, ledger, state.entitlement.isPro,
-                onUpdateFinancials, onAdjustShiftHeadcount, onAddShift, onOpenSettings,
+                bid = state.activeBid,
+                ledger = ledger,
+                isPro = state.entitlement.isPro,
+                onUpdateFinancials = onUpdateFinancials,
+                onAdjustShiftHeadcount = onAdjustShiftHeadcount,
+                onAddShift = onAddShift,
+                onOpenProUpgrade = onOpenSettings,
             )
             WorkspaceMode.AI_SCOPE -> AiWalkthroughPane(
-                state.entitlement.isPro, state.isGeneratingAi, state.aiDraftResult,
-                onGenerateAiScope, onApplyAiToCurrentBid, onCreateNewBidFromAi, onOpenSettings,
+                isPro = state.entitlement.isPro,
+                isGenerating = state.isGeneratingAi,
+                draftResult = state.aiDraftResult,
+                onGenerateScope = onGenerateAiScope,
+                onApplyToCurrentBid = onApplyAiToCurrentBid,
+                onCreateNewBidFromAi = onCreateNewBidFromAi,
+                onOpenProUpgrade = onOpenSettings,
             )
         }
     }
@@ -325,8 +363,14 @@ private fun ExpandedSplitWorkspace(
     Row(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(0.44f).fillMaxHeight()) {
             RoomTreePane(
-                state.activeBid, ledger, state.effectiveRates, false,
-                onAddRoom, onEditRoom, onAdjustRoomFrequency, onDeleteRoom,
+                bid = state.activeBid,
+                ledger = ledger,
+                rates = state.effectiveRates,
+                showCompactWaterfall = false,
+                onAddRoom = onAddRoom,
+                onEditRoom = onEditRoom,
+                onAdjustFrequency = onAdjustRoomFrequency,
+                onDeleteRoom = onDeleteRoom,
             )
         }
         VerticalDivider(color = MaterialTheme.colorScheme.outline)
@@ -355,13 +399,23 @@ private fun ExpandedSplitWorkspace(
             }
             if (state.workspaceMode == WorkspaceMode.AI_SCOPE) {
                 AiWalkthroughPane(
-                    state.entitlement.isPro, state.isGeneratingAi, state.aiDraftResult,
-                    onGenerateAiScope, onApplyAiToCurrentBid, onCreateNewBidFromAi, onOpenSettings,
+                    isPro = state.entitlement.isPro,
+                    isGenerating = state.isGeneratingAi,
+                    draftResult = state.aiDraftResult,
+                    onGenerateScope = onGenerateAiScope,
+                    onApplyToCurrentBid = onApplyAiToCurrentBid,
+                    onCreateNewBidFromAi = onCreateNewBidFromAi,
+                    onOpenProUpgrade = onOpenSettings,
                 )
             } else {
                 MarginLedgerPane(
-                    state.activeBid, ledger, state.entitlement.isPro,
-                    onUpdateFinancials, onAdjustShiftHeadcount, onAddShift, onOpenSettings,
+                    bid = state.activeBid,
+                    ledger = ledger,
+                    isPro = state.entitlement.isPro,
+                    onUpdateFinancials = onUpdateFinancials,
+                    onAdjustShiftHeadcount = onAdjustShiftHeadcount,
+                    onAddShift = onAddShift,
+                    onOpenProUpgrade = onOpenSettings,
                 )
             }
         }
