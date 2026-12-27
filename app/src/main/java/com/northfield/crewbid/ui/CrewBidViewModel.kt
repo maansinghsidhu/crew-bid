@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.northfield.crewbid.data.ai.WalkthroughAiService
+import com.northfield.crewbid.data.ai.WalkthroughScopeResult
 import com.northfield.crewbid.data.billing.EntitlementRepository
 import com.northfield.crewbid.data.export.ProposalPdfGenerator
 import com.northfield.crewbid.data.local.BidRepository
