@@ -74,10 +74,9 @@ class UserPreferencesRepository(
         }
         .flowOn(Dispatchers.IO)
 
-    suspend fun getSnapshot(): UserPreferencesState =
-        withContext(Dispatchers.IO) {
-            preferencesFlow.first()
-        }
+    suspend fun getSnapshot(): UserPreferencesState = withContext(Dispatchers.IO) {
+        preferencesFlow.first()
+    }
 
     suspend fun setUseDynamicColor(enabled: Boolean) {
         withContext(Dispatchers.IO) {

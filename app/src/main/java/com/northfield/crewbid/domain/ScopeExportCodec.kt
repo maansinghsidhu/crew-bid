@@ -139,41 +139,42 @@ object ScopeExportCodec {
         return json.encodeToString(envelope)
     }
 
-    fun importBidsFromJson(rawJson: String): Result<List<BuildingBid>> =
-        when {
-            rawJson.isBlank() -> Result.failure(IllegalArgumentException("Backup file is empty."))
-            rawJson.toByteArray(Charsets.UTF_8).size > MAX_IMPORT_BYTES -> Result.failure(
-                IllegalArgumentException("Backup exceeds 2 MB safety limit."),
-            )
-            else -> runCatching {
-                val envelope = json.decodeFromString<CrewBidBackupEnvelope>(rawJson)
-                require(envelope.bids.size <= MAX_IMPORT_BIDS) {
-                    "Backup contains more than $MAX_IMPORT_BIDS bids."
+    fun importBidsFromJson(rawJson: String): Result<List<BuildingBid>> = when {
+        rawJson.isBlank() -> Result.failure(IllegalArgumentException("Backup file is empty."))
+        rawJson.toByteArray(Charsets.UTF_8).size > MAX_IMPORT_BYTES -> Result.failure(
+            IllegalArgumentException("Backup exceeds 2 MB safety limit."),
+        )
+        else -> runCatching {
+            val envelope = json.decodeFromString<CrewBidBackupEnvelope>(rawJson)
+            require(envelope.bids.size <= MAX_IMPORT_BIDS) {
+                "Backup contains more than $MAX_IMPORT_BIDS bids."
+            }
+            envelope.bids.map { bid ->
+                require(bid.rooms.size <= MAX_ROOMS_PER_BID) {
+                    "Bid '${bid.buildingName}' exceeds $MAX_ROOMS_PER_BID rooms limit."
                 }
-                envelope.bids.map { bid ->
-                    require(bid.rooms.size <= MAX_ROOMS_PER_BID) {
-                        "Bid '${bid.buildingName}' exceeds $MAX_ROOMS_PER_BID rooms limit."
-                    }
-                    bid.copy(
-                        buildingName = bid.buildingName.trim().ifBlank { "Untitled Building" }.take(100),
-                        clientName = bid.clientName.trim().take(100),
-                        hourlyWage = bid.hourlyWage.coerceIn(5.0, 150.0),
-                        payrollBurdenPercent = bid.payrollBurdenPercent.coerceIn(0.0, 100.0),
-                        supplyPercent = bid.supplyPercent.coerceIn(0.0, 100.0),
-                        targetGrossMarginPercent = bid.targetGrossMarginPercent.coerceIn(0.0, 85.0),
-                        rooms = bid.rooms.map { room ->
-                            room.copy(
-                                name = room.name.trim().ifBlank { "Room" }.take(80),
-                                zoneName = room.zoneName.trim().ifBlank { "Floor 1" }.take(60),
-                                cleanableSqFt = room.cleanableSqFt.coerceIn(0, 500_000),
-                                frequencyPerWeek = room.frequencyPerWeek.coerceIn(1, 7),
-                            )
-                        },
-                    )
-                }
+                bid.copy(
+                    buildingName = bid.buildingName.trim().ifBlank { "Untitled Building" }.take(100),
+                    clientName = bid.clientName.trim().take(100),
+                    hourlyWage = bid.hourlyWage.coerceIn(5.0, 150.0),
+                    payrollBurdenPercent = bid.payrollBurdenPercent.coerceIn(0.0, 100.0),
+                    supplyPercent = bid.supplyPercent.coerceIn(0.0, 100.0),
+                    targetGrossMarginPercent = bid.targetGrossMarginPercent.coerceIn(0.0, 85.0),
+                    rooms = bid.rooms.map { room ->
+                        room.copy(
+                            name = room.name.trim().ifBlank { "Room" }.take(80),
+                            zoneName = room.zoneName.trim().ifBlank { "Floor 1" }.take(60),
+                            cleanableSqFt = room.cleanableSqFt.coerceIn(0, 500_000),
+                            frequencyPerWeek = room.frequencyPerWeek.coerceIn(1, 7),
+                        )
+                    },
+                )
             }
         }
+    }
 
-    private fun formatDecimal(value: Double, decimals: Int): String =
-        String.format(Locale.US, "%.${decimals}f", value)
+    private fun formatDecimal(
+        value: Double,
+        decimals: Int,
+    ): String = String.format(Locale.US, "%.${decimals}f", value)
 }

@@ -150,36 +150,35 @@ class WalkthroughAiService(
         return mapPayloadToResult(payload, bidId, WalkthroughGenerationMode.OFFLINE_SMART_PARSER)
     }
 
-    private fun defaultPhotoOrBlankDrafts(hasPhoto: Boolean): List<AiRoomDraft> =
-        if (hasPhoto) {
-            listOf(
-                AiRoomDraft(
-                    zoneName = "Floor 1",
-                    name = "Captured Facility Zone",
-                    preset = RoomPreset.LOBBY_RECEPTION.name,
-                    floorType = FloorType.VCT.name,
-                    cleanableSqFt = 1200,
-                    desks = 2,
-                    glassDoors = 3,
-                    frequencyPerWeek = 5,
-                    tasks = RoomPreset.LOBBY_RECEPTION.defaultTasks,
-                ),
-            )
-        } else {
-            listOf(
-                AiRoomDraft(
-                    zoneName = "Floor 1",
-                    name = "General Office Zone",
-                    preset = RoomPreset.OFFICE_SUITE.name,
-                    floorType = FloorType.CARPET.name,
-                    cleanableSqFt = 1500,
-                    desks = 10,
-                    glassDoors = 2,
-                    frequencyPerWeek = 5,
-                    tasks = RoomPreset.OFFICE_SUITE.defaultTasks,
-                ),
-            )
-        }
+    private fun defaultPhotoOrBlankDrafts(hasPhoto: Boolean): List<AiRoomDraft> = if (hasPhoto) {
+        listOf(
+            AiRoomDraft(
+                zoneName = "Floor 1",
+                name = "Captured Facility Zone",
+                preset = RoomPreset.LOBBY_RECEPTION.name,
+                floorType = FloorType.VCT.name,
+                cleanableSqFt = 1200,
+                desks = 2,
+                glassDoors = 3,
+                frequencyPerWeek = 5,
+                tasks = RoomPreset.LOBBY_RECEPTION.defaultTasks,
+            ),
+        )
+    } else {
+        listOf(
+            AiRoomDraft(
+                zoneName = "Floor 1",
+                name = "General Office Zone",
+                preset = RoomPreset.OFFICE_SUITE.name,
+                floorType = FloorType.CARPET.name,
+                cleanableSqFt = 1500,
+                desks = 10,
+                glassDoors = 2,
+                frequencyPerWeek = 5,
+                tasks = RoomPreset.OFFICE_SUITE.defaultTasks,
+            ),
+        )
+    }
 
     private fun parseSingleLine(
         line: String,
@@ -212,16 +211,18 @@ class WalkthroughAiService(
         )
     }
 
-    private fun detectRoomPreset(lower: String): RoomPreset =
-        PRESET_KEYWORDS.firstOrNull { (keywords, _) -> keywords.any { it in lower } }?.second
+    private fun detectRoomPreset(lower: String): RoomPreset {
+        return PRESET_KEYWORDS.firstOrNull { (keywords, _) -> keywords.any { it in lower } }?.second
             ?: RoomPreset.OFFICE_SUITE
+    }
 
     private fun detectFloorType(
         lower: String,
         preset: RoomPreset,
-    ): FloorType =
-        FLOOR_KEYWORDS.firstOrNull { (keywords, _) -> keywords.any { it in lower } }?.second
+    ): FloorType {
+        return FLOOR_KEYWORDS.firstOrNull { (keywords, _) -> keywords.any { it in lower } }?.second
             ?: preset.defaultFloorType
+    }
 
     private fun extractFixtureCount(
         line: String,

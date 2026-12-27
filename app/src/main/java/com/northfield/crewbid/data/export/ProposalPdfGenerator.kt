@@ -25,79 +25,78 @@ class ProposalPdfGenerator(
         bid: BuildingBid,
         ledger: BidLedgerResult,
         rates: IssaProductionRates,
-    ): File =
-        withContext(Dispatchers.IO) {
-            val outDir = File(context.cacheDir, "proposals").apply { mkdirs() }
-            val safeName = bid.buildingName.replace(Regex("[^A-Za-z0-9_-]"), "_").take(40)
-                .ifBlank { "Proposal" }
-            val outFile = File(outDir, "CrewBid_${safeName}.pdf")
+    ): File = withContext(Dispatchers.IO) {
+        val outDir = File(context.cacheDir, "proposals").apply { mkdirs() }
+        val safeName = bid.buildingName.replace(Regex("[^A-Za-z0-9_-]"), "_").take(40)
+            .ifBlank { "Proposal" }
+        val outFile = File(outDir, "CrewBid_${safeName}.pdf")
 
-            val document = PdfDocument()
-            val pageInfo = PdfDocument.PageInfo.Builder(612, 792, 1).create()
-            var page = document.startPage(pageInfo)
-            var canvas = page.canvas
-            var y = drawHeader(canvas, bid, ledger)
+        val document = PdfDocument()
+        val pageInfo = PdfDocument.PageInfo.Builder(612, 792, 1).create()
+        var page = document.startPage(pageInfo)
+        var canvas = page.canvas
+        var y = drawHeader(canvas, bid, ledger)
 
-            val roomPaint = Paint().apply {
-                color = Color.parseColor("#0F172A")
-                textSize = 9.5f
-            }
-            val metaPaint = Paint().apply {
-                color = Color.parseColor("#475569")
-                textSize = 8.5f
-            }
-            val linePaint = Paint().apply {
-                color = Color.parseColor("#CBD5E1")
-                strokeWidth = 1f
-            }
-
-            for (room in bid.rooms) {
-                if (y > 685f) {
-                    document.finishPage(page)
-                    val nextPageInfo = PdfDocument.PageInfo.Builder(612, 792, document.pages.size + 1).create()
-                    page = document.startPage(nextPageInfo)
-                    canvas = page.canvas
-                    y = 52f
-                }
-                val calc = ledger.roomCalculations[room.id]
-                    ?: IssaBidCalculator.computeRoomCalculation(room, rates, bid.weeksPerMonth)
-                canvas.drawText(
-                    "${room.zoneName} · ${room.name}".take(42),
-                    40f,
-                    y,
-                    roomPaint,
-                )
-                canvas.drawText(
-                    "${room.cleanableSqFt} sf · ${room.floorType.shortCode} · ${room.frequencyPerWeek}x/wk",
-                    315f,
-                    y,
-                    metaPaint,
-                )
-                canvas.drawText(
-                    String.format(Locale.US, "%.1f min", calc.totalMinutesPerVisit),
-                    515f,
-                    y,
-                    roomPaint,
-                )
-                y += 14f
-                val taskSummary = room.tasks.take(2).joinToString(" | ").take(88)
-                if (taskSummary.isNotBlank()) {
-                    canvas.drawText(taskSummary, 50f, y, metaPaint)
-                    y += 12f
-                }
-                canvas.drawLine(40f, y, 572f, y, linePaint)
-                y += 14f
-            }
-
-            drawSignatureBlock(canvas, y.coerceAtLeast(660f), bid)
-            document.finishPage(page)
-
-            FileOutputStream(outFile).use { stream ->
-                document.writeTo(stream)
-            }
-            document.close()
-            outFile
+        val roomPaint = Paint().apply {
+            color = Color.parseColor("#0F172A")
+            textSize = 9.5f
         }
+        val metaPaint = Paint().apply {
+            color = Color.parseColor("#475569")
+            textSize = 8.5f
+        }
+        val linePaint = Paint().apply {
+            color = Color.parseColor("#CBD5E1")
+            strokeWidth = 1f
+        }
+
+        for (room in bid.rooms) {
+            if (y > 685f) {
+                document.finishPage(page)
+                val nextPageInfo = PdfDocument.PageInfo.Builder(612, 792, document.pages.size + 1).create()
+                page = document.startPage(nextPageInfo)
+                canvas = page.canvas
+                y = 52f
+            }
+            val calc = ledger.roomCalculations[room.id]
+                ?: IssaBidCalculator.computeRoomCalculation(room, rates, bid.weeksPerMonth)
+            canvas.drawText(
+                "${room.zoneName} · ${room.name}".take(42),
+                40f,
+                y,
+                roomPaint,
+            )
+            canvas.drawText(
+                "${room.cleanableSqFt} sf · ${room.floorType.shortCode} · ${room.frequencyPerWeek}x/wk",
+                315f,
+                y,
+                metaPaint,
+            )
+            canvas.drawText(
+                String.format(Locale.US, "%.1f min", calc.totalMinutesPerVisit),
+                515f,
+                y,
+                roomPaint,
+            )
+            y += 14f
+            val taskSummary = room.tasks.take(2).joinToString(" | ").take(88)
+            if (taskSummary.isNotBlank()) {
+                canvas.drawText(taskSummary, 50f, y, metaPaint)
+                y += 12f
+            }
+            canvas.drawLine(40f, y, 572f, y, linePaint)
+            y += 14f
+        }
+
+        drawSignatureBlock(canvas, y.coerceAtLeast(660f), bid)
+        document.finishPage(page)
+
+        FileOutputStream(outFile).use { stream ->
+            document.writeTo(stream)
+        }
+        document.close()
+        outFile
+    }
 
     private fun drawHeader(
         canvas: Canvas,

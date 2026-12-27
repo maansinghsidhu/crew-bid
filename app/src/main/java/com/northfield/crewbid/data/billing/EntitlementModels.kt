@@ -39,31 +39,30 @@ data class EntitlementState(
         const val PRODUCT_YEARLY = "crewbid_pro_yearly"
         const val PRODUCT_LIFETIME = "crewbid_pro_lifetime"
 
-        fun defaultProducts(): List<BillingProductUi> =
-            listOf(
-                BillingProductUi(
-                    productId = PRODUCT_YEARLY,
-                    title = "CrewBid Pro Annual",
-                    subtitle = "AI Walkthroughs, Branded PDF Proposals & Team Sync",
-                    formattedPrice = "$39.99 / yr",
-                    planType = ProPlanType.YEARLY,
-                    badgeText = "BEST VALUE",
-                ),
-                BillingProductUi(
-                    productId = PRODUCT_MONTHLY,
-                    title = "CrewBid Pro Monthly",
-                    subtitle = "Flexible monthly estimator unlock",
-                    formattedPrice = "$5.99 / mo",
-                    planType = ProPlanType.MONTHLY,
-                ),
-                BillingProductUi(
-                    productId = PRODUCT_LIFETIME,
-                    title = "CrewBid Pro Lifetime",
-                    subtitle = "One-time purchase — own Pro forever",
-                    formattedPrice = "$69.99 once",
-                    planType = ProPlanType.LIFETIME,
-                ),
-            )
+        fun defaultProducts(): List<BillingProductUi> = listOf(
+            BillingProductUi(
+                productId = PRODUCT_YEARLY,
+                title = "CrewBid Pro Annual",
+                subtitle = "AI Walkthroughs, Branded PDF Proposals & Team Sync",
+                formattedPrice = "$39.99 / yr",
+                planType = ProPlanType.YEARLY,
+                badgeText = "BEST VALUE",
+            ),
+            BillingProductUi(
+                productId = PRODUCT_MONTHLY,
+                title = "CrewBid Pro Monthly",
+                subtitle = "Flexible monthly estimator unlock",
+                formattedPrice = "$5.99 / mo",
+                planType = ProPlanType.MONTHLY,
+            ),
+            BillingProductUi(
+                productId = PRODUCT_LIFETIME,
+                title = "CrewBid Pro Lifetime",
+                subtitle = "One-time purchase — own Pro forever",
+                formattedPrice = "$69.99 once",
+                planType = ProPlanType.LIFETIME,
+            ),
+        )
     }
 }
 

@@ -65,10 +65,9 @@ class BidRepository(
         }
     }
 
-    suspend fun getAllBidsOnce(): List<BuildingBid> =
-        withContext(Dispatchers.IO) {
-            dao.getAllBidsWithRooms().map(BidEntityMapper::toDomain)
-        }
+    suspend fun getAllBidsOnce(): List<BuildingBid> = withContext(Dispatchers.IO) {
+        dao.getAllBidsWithRooms().map(BidEntityMapper::toDomain)
+    }
 
     suspend fun refreshWidgetMetrics(ratesOverride: IssaProductionRates? = null) {
         withContext(Dispatchers.IO) {

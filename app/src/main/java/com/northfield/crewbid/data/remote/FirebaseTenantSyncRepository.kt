@@ -133,74 +133,73 @@ class FirebaseTenantSyncRepository(
     suspend fun syncBidsAndRates(
         bids: List<BuildingBid>,
         rates: IssaProductionRates,
-    ): Result<List<BuildingBid>> =
-        withContext(Dispatchers.IO) {
-            val hasFirebase = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
-            val auth = tenantAuth()
-            val uid = auth?.currentUser?.uid
-            if (!hasFirebase || uid == null) {
-                return@withContext Result.failure(
-                    IllegalStateException("Sign in with Google first to sync with cloud database."),
+    ): Result<List<BuildingBid>> = withContext(Dispatchers.IO) {
+        val hasFirebase = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
+        val auth = tenantAuth()
+        val uid = auth?.currentUser?.uid
+        if (!hasFirebase || uid == null) {
+            return@withContext Result.failure(
+                IllegalStateException("Sign in with Google first to sync with cloud database."),
+            )
+        }
+
+        _state.update { it.copy(isSyncing = true, statusMessage = "Syncing bids to Firestore...") }
+        return@withContext runCatching {
+            val db = FirebaseFirestore.getInstance(
+                FirebaseApp.getInstance(),
+                BuildConfig.FIRESTORE_DATABASE_ID,
+            )
+            val bidsCollection = db.collection("users")
+                .document(uid)
+                .collection("records")
+                .document("facility_bids")
+                .collection("items")
+
+            for (bid in bids) {
+                val payload = mapOf(
+                    "id" to bid.id,
+                    "buildingName" to bid.buildingName,
+                    "updatedAtEpochMs" to bid.updatedAtEpochMs,
+                    "bidJson" to json.encodeToString(bid),
                 )
+                bidsCollection.document(bid.id).set(payload, SetOptions.merge()).await()
             }
 
-            _state.update { it.copy(isSyncing = true, statusMessage = "Syncing bids to Firestore...") }
-            return@withContext runCatching {
-                val db = FirebaseFirestore.getInstance(
-                    FirebaseApp.getInstance(),
-                    BuildConfig.FIRESTORE_DATABASE_ID,
+            db.collection("users")
+                .document(uid)
+                .collection("records")
+                .document("issa_rate_profiles")
+                .collection("items")
+                .document("default")
+                .set(mapOf("ratesJson" to json.encodeToString(rates)), SetOptions.merge())
+                .await()
+
+            val remoteSnapshot = bidsCollection.get().await()
+            val remoteBids = remoteSnapshot.documents.mapNotNull { doc ->
+                doc.getString("bidJson")?.let { raw ->
+                    runCatching { json.decodeFromString<BuildingBid>(raw) }.getOrNull()
+                }
+            }
+            val merged = mergeBidsByUpdatedTimestamp(bids, remoteBids)
+            val now = System.currentTimeMillis()
+            prefsRepo.recordSyncMetadata(auth.currentUser?.email, now)
+            _state.update {
+                it.copy(
+                    isSyncing = false,
+                    lastSyncEpochMs = now,
+                    statusMessage = "Synced ${merged.size} bids to ${BuildConfig.FIRESTORE_DATABASE_ID}.",
                 )
-                val bidsCollection = db.collection("users")
-                    .document(uid)
-                    .collection("records")
-                    .document("facility_bids")
-                    .collection("items")
-
-                for (bid in bids) {
-                    val payload = mapOf(
-                        "id" to bid.id,
-                        "buildingName" to bid.buildingName,
-                        "updatedAtEpochMs" to bid.updatedAtEpochMs,
-                        "bidJson" to json.encodeToString(bid),
-                    )
-                    bidsCollection.document(bid.id).set(payload, SetOptions.merge()).await()
-                }
-
-                db.collection("users")
-                    .document(uid)
-                    .collection("records")
-                    .document("issa_rate_profiles")
-                    .collection("items")
-                    .document("default")
-                    .set(mapOf("ratesJson" to json.encodeToString(rates)), SetOptions.merge())
-                    .await()
-
-                val remoteSnapshot = bidsCollection.get().await()
-                val remoteBids = remoteSnapshot.documents.mapNotNull { doc ->
-                    doc.getString("bidJson")?.let { raw ->
-                        runCatching { json.decodeFromString<BuildingBid>(raw) }.getOrNull()
-                    }
-                }
-                val merged = mergeBidsByUpdatedTimestamp(bids, remoteBids)
-                val now = System.currentTimeMillis()
-                prefsRepo.recordSyncMetadata(auth.currentUser?.email, now)
-                _state.update {
-                    it.copy(
-                        isSyncing = false,
-                        lastSyncEpochMs = now,
-                        statusMessage = "Synced ${merged.size} bids to ${BuildConfig.FIRESTORE_DATABASE_ID}.",
-                    )
-                }
-                merged
-            }.onFailure { err ->
-                _state.update {
-                    it.copy(
-                        isSyncing = false,
-                        statusMessage = "Sync error: ${err.localizedMessage ?: "Offline"}",
-                    )
-                }
+            }
+            merged
+        }.onFailure { err ->
+            _state.update {
+                it.copy(
+                    isSyncing = false,
+                    statusMessage = "Sync error: ${err.localizedMessage ?: "Offline"}",
+                )
             }
         }
+    }
 
     fun signOut() {
         tenantAuth()?.signOut()
@@ -213,12 +212,11 @@ class FirebaseTenantSyncRepository(
         }
     }
 
-    private fun tenantAuth(): FirebaseAuth? =
-        runCatching {
-            FirebaseAuth.getInstance().apply {
-                setTenantId(BuildConfig.FIREBASE_TENANT_ID)
-            }
-        }.getOrNull()
+    private fun tenantAuth(): FirebaseAuth? = runCatching {
+        FirebaseAuth.getInstance().apply {
+            setTenantId(BuildConfig.FIREBASE_TENANT_ID)
+        }
+    }.getOrNull()
 
     private fun mergeBidsByUpdatedTimestamp(
         local: List<BuildingBid>,

@@ -187,21 +187,20 @@ private data class RoomFormState(
             )
         }
 
-        fun fromPreset(item: RoomPreset): RoomFormState =
-            RoomFormState(
-                preset = item,
-                name = item.displayName,
-                zoneName = "Floor 1",
-                floorType = item.defaultFloorType,
-                sqFtText = item.defaultSqFt.toString(),
-                toilets = item.defaultFixtures.toilets,
-                urinals = item.defaultFixtures.urinals,
-                sinks = item.defaultFixtures.sinks,
-                desks = item.defaultFixtures.desks,
-                glassDoors = item.defaultFixtures.glassDoors,
-                frequency = item.defaultFrequency,
-                tasksText = item.defaultTasks.joinToString("\n"),
-            )
+        fun fromPreset(item: RoomPreset): RoomFormState = RoomFormState(
+            preset = item,
+            name = item.displayName,
+            zoneName = "Floor 1",
+            floorType = item.defaultFloorType,
+            sqFtText = item.defaultSqFt.toString(),
+            toilets = item.defaultFixtures.toilets,
+            urinals = item.defaultFixtures.urinals,
+            sinks = item.defaultFixtures.sinks,
+            desks = item.defaultFixtures.desks,
+            glassDoors = item.defaultFixtures.glassDoors,
+            frequency = item.defaultFrequency,
+            tasksText = item.defaultTasks.joinToString("\n"),
+        )
     }
 }
 

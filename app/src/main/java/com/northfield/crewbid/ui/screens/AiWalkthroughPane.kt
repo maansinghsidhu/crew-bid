@@ -325,23 +325,22 @@ private fun AiDraftRoomCard(room: com.northfield.crewbid.domain.RoomSpec) {
 private fun decodeSampledBitmap(
     context: android.content.Context,
     uri: Uri,
-): Bitmap? =
-    runCatching {
-        val raw = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val source = ImageDecoder.createSource(context.contentResolver, uri)
-            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                val maxDim = maxOf(info.size.width, info.size.height)
-                if (maxDim > 1024) {
-                    val scale = 1024f / maxDim
-                    decoder.setTargetSize(
-                        (info.size.width * scale).toInt().coerceAtLeast(1),
-                        (info.size.height * scale).toInt().coerceAtLeast(1),
-                    )
-                }
+): Bitmap? = runCatching {
+    val raw = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val source = ImageDecoder.createSource(context.contentResolver, uri)
+        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+            val maxDim = maxOf(info.size.width, info.size.height)
+            if (maxDim > 1024) {
+                val scale = 1024f / maxDim
+                decoder.setTargetSize(
+                    (info.size.width * scale).toInt().coerceAtLeast(1),
+                    (info.size.height * scale).toInt().coerceAtLeast(1),
+                )
             }
-        } else {
-            @Suppress("DEPRECATION")
-            MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
         }
-        raw
-    }.getOrNull()
+    } else {
+        @Suppress("DEPRECATION")
+        MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+    }
+    raw
+}.getOrNull()

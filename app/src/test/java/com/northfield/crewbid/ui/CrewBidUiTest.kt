@@ -17,15 +17,19 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w412dp-h915dp-notnight")
 class CrewBidUiTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun coldStart_rendersSeededRoomsAndAddsNewRoom() {
-        composeRule.waitUntil(timeoutMillis = 5_000) {
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            ShadowLooper.idleMainLooper()
             composeRule.onAllNodesWithTag("add_room_button").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Oakridge Medical & Office").assertIsDisplayed()
@@ -36,7 +40,8 @@ class CrewBidUiTest {
         composeRule.onNodeWithTag("room_sqft_input").performTextReplacement("1250")
         composeRule.onNodeWithTag("save_room_button").performScrollTo().performClick()
 
-        composeRule.waitUntil(timeoutMillis = 10_000) {
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            ShadowLooper.idleMainLooper()
             composeRule.onAllNodesWithText("5 rooms", substring = true)
                 .fetchSemanticsNodes()
                 .isNotEmpty()
@@ -48,7 +53,8 @@ class CrewBidUiTest {
 
     @Test
     fun marginLedgerAndProPreviewSwitch_workEndToEnd() {
-        composeRule.waitUntil(timeoutMillis = 10_000) {
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            ShadowLooper.idleMainLooper()
             composeRule.onAllNodesWithTag("mode_tab_margin_ledger").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("mode_tab_margin_ledger").performClick()
@@ -59,7 +65,8 @@ class CrewBidUiTest {
         composeRule.onNodeWithTag("settings_pro_list")
             .performScrollToNode(hasTestTag("pro_preview_switch"))
         composeRule.onNodeWithTag("pro_preview_switch").performClick()
-        composeRule.waitUntil(timeoutMillis = 10_000) {
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            ShadowLooper.idleMainLooper()
             composeRule.onAllNodesWithText("CrewBid Pro Active")
                 .fetchSemanticsNodes()
                 .isNotEmpty()

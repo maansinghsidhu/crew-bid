@@ -172,14 +172,13 @@ data class IssaProductionRates(
     val minutesPerDesk: Double = 0.85,
     val minutesPerGlassDoor: Double = 1.25,
 ) {
-    fun sqFtPerHourFor(floorType: FloorType): Double =
-        when (floorType) {
-            FloorType.CARPET -> carpetSqFtPerHr
-            FloorType.VCT -> vctSqFtPerHr
-            FloorType.CERAMIC_TILE -> tileSqFtPerHr
-            FloorType.HARDWOOD -> hardwoodSqFtPerHr
-            FloorType.CONCRETE -> concreteSqFtPerHr
-        }.coerceAtLeast(250.0)
+    fun sqFtPerHourFor(floorType: FloorType): Double = when (floorType) {
+        FloorType.CARPET -> carpetSqFtPerHr
+        FloorType.VCT -> vctSqFtPerHr
+        FloorType.CERAMIC_TILE -> tileSqFtPerHr
+        FloorType.HARDWOOD -> hardwoodSqFtPerHr
+        FloorType.CONCRETE -> concreteSqFtPerHr
+    }.coerceAtLeast(250.0)
 }
 
 @Serializable

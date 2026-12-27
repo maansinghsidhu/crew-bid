@@ -396,14 +396,13 @@ private suspend fun writeTextToUri(
 private suspend fun readTextFromUriBounded(
     context: Context,
     uri: android.net.Uri,
-): String? =
-    withContext(Dispatchers.IO) {
-        runCatching {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                val max = ScopeExportCodec.MAX_IMPORT_BYTES
-                val buffer = stream.readNBytes(max + 1)
-                if (buffer.size > max) return@use null
-                buffer.toString(Charsets.UTF_8)
-            }
-        }.getOrNull()
-    }
+): String? = withContext(Dispatchers.IO) {
+    runCatching {
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            val max = ScopeExportCodec.MAX_IMPORT_BYTES
+            val buffer = stream.readNBytes(max + 1)
+            if (buffer.size > max) return@use null
+            buffer.toString(Charsets.UTF_8)
+        }
+    }.getOrNull()
+}
