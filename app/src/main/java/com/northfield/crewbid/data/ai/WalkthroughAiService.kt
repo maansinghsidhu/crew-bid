@@ -211,18 +211,14 @@ class WalkthroughAiService(
         )
     }
 
-    private fun detectRoomPreset(lower: String): RoomPreset {
-        return PRESET_KEYWORDS.firstOrNull { (keywords, _) -> keywords.any { it in lower } }?.second
-            ?: RoomPreset.OFFICE_SUITE
-    }
+    private fun detectRoomPreset(lower: String): RoomPreset = PRESET_KEYWORDS.firstOrNull { (keywords, _) -> keywords.any { it in lower } }?.second
+        ?: RoomPreset.OFFICE_SUITE
 
     private fun detectFloorType(
         lower: String,
         preset: RoomPreset,
-    ): FloorType {
-        return FLOOR_KEYWORDS.firstOrNull { (keywords, _) -> keywords.any { it in lower } }?.second
-            ?: preset.defaultFloorType
-    }
+    ): FloorType = FLOOR_KEYWORDS.firstOrNull { (keywords, _) -> keywords.any { it in lower } }?.second
+        ?: preset.defaultFloorType
 
     private fun extractFixtureCount(
         line: String,
