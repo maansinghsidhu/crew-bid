@@ -34,7 +34,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,7 +49,7 @@ import com.northfield.crewbid.domain.RoomSpec
 import com.northfield.crewbid.ui.theme.TabularCompactStyle
 import java.util.UUID
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoomEditorSheet(
     initialRoom: RoomSpec?,
@@ -60,172 +59,167 @@ fun RoomEditorSheet(
     onDelete: ((String) -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var preset by remember { mutableStateOf(initialRoom?.preset ?: RoomPreset.OFFICE_SUITE) }
-    var name by remember { mutableStateOf(initialRoom?.name ?: preset.displayName) }
-    var zoneName by remember { mutableStateOf(initialRoom?.zoneName ?: "Floor 1") }
-    var floorType by remember { mutableStateOf(initialRoom?.floorType ?: preset.defaultFloorType) }
-    var sqFtText by remember { mutableStateOf((initialRoom?.cleanableSqFt ?: preset.defaultSqFt).toString()) }
-    var toilets by remember { mutableIntStateOf(initialRoom?.fixtures?.toilets ?: preset.defaultFixtures.toilets) }
-    var urinals by remember { mutableIntStateOf(initialRoom?.fixtures?.urinals ?: preset.defaultFixtures.urinals) }
-    var sinks by remember { mutableIntStateOf(initialRoom?.fixtures?.sinks ?: preset.defaultFixtures.sinks) }
-    var desks by remember { mutableIntStateOf(initialRoom?.fixtures?.desks ?: preset.defaultFixtures.desks) }
-    var glassDoors by remember {
-        mutableIntStateOf(initialRoom?.fixtures?.glassDoors ?: preset.defaultFixtures.glassDoors)
-    }
-    var frequency by remember { mutableIntStateOf(initialRoom?.frequencyPerWeek ?: preset.defaultFrequency) }
-    var tasksText by remember {
-        mutableStateOf((initialRoom?.tasks ?: preset.defaultTasks).joinToString("\n"))
-    }
-
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .navigationBarsPadding()
-                .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            RoomSheetHeader(
-                isNew = initialRoom == null,
-                onDelete = if (initialRoom != null && onDelete != null) {
-                    { onDelete(initialRoom.id) }
-                } else {
-                    null
-                },
-            )
-
-            if (initialRoom == null) {
-                RoomPresetChips(
-                    selectedPreset = preset,
-                    onSelectPreset = { item ->
-                        preset = item
-                        name = item.displayName
-                        floorType = item.defaultFloorType
-                        sqFtText = item.defaultSqFt.toString()
-                        toilets = item.defaultFixtures.toilets
-                        urinals = item.defaultFixtures.urinals
-                        sinks = item.defaultFixtures.sinks
-                        desks = item.defaultFixtures.desks
-                        glassDoors = item.defaultFixtures.glassDoors
-                        frequency = item.defaultFrequency
-                        tasksText = item.defaultTasks.joinToString("\n")
-                    },
-                )
-            }
-
-            RoomIdentityFields(
-                zoneName = zoneName,
-                name = name,
-                sqFtText = sqFtText,
-                onZoneChange = { zoneName = it },
-                onNameChange = { name = it },
-                onSqFtChange = { input -> sqFtText = input.filter { it.isDigit() }.take(6) },
-            )
-
-            FloorAndFrequencySection(
-                floorType = floorType,
-                frequency = frequency,
-                onSelectFloor = { floorType = it },
-                onSelectFrequency = { frequency = it },
-            )
-
-            HorizontalDivider()
-            RoomFixturesAndTasksSection(
-                toilets = toilets,
-                urinals = urinals,
-                sinks = sinks,
-                desks = desks,
-                glassDoors = glassDoors,
-                tasksText = tasksText,
-                onToiletsChange = { toilets = it },
-                onUrinalsChange = { urinals = it },
-                onSinksChange = { sinks = it },
-                onDesksChange = { desks = it },
-                onGlassChange = { glassDoors = it },
-                onTasksChange = { tasksText = it },
-            )
-
-            RoomSheetActions(
-                onDismiss = onDismiss,
-                onSaveClick = {
-                    onSave(
-                        buildEditedRoom(
-                            initialRoom = initialRoom,
-                            bidId = bidId,
-                            preset = preset,
-                            zoneName = zoneName,
-                            name = name,
-                            floorType = floorType,
-                            sqFtText = sqFtText,
-                            fixtures = FixtureCounts(toilets, urinals, sinks, desks, glassDoors),
-                            frequency = frequency,
-                            tasksText = tasksText,
-                        ),
-                    )
-                },
-            )
-        }
+        RoomEditorSheetBody(
+            initialRoom = initialRoom,
+            bidId = bidId,
+            onDismiss = onDismiss,
+            onSave = onSave,
+            onDelete = onDelete,
+        )
     }
 }
 
-private fun buildEditedRoom(
+@Composable
+private fun RoomEditorSheetBody(
     initialRoom: RoomSpec?,
     bidId: String,
-    preset: RoomPreset,
-    zoneName: String,
-    name: String,
-    floorType: FloorType,
-    sqFtText: String,
-    fixtures: FixtureCounts,
-    frequency: Int,
-    tasksText: String,
-): RoomSpec {
-    val parsedSqFt = (sqFtText.toIntOrNull() ?: preset.defaultSqFt).coerceIn(20, 500_000)
-    return RoomSpec(
-        id = initialRoom?.id ?: "room-${UUID.randomUUID().toString().take(8)}",
-        bidId = bidId,
-        zoneName = zoneName.trim().ifBlank { "Floor 1" },
-        name = name.trim().ifBlank { preset.displayName },
-        preset = preset,
-        floorType = floorType,
-        cleanableSqFt = parsedSqFt,
-        fixtures = fixtures,
-        frequencyPerWeek = frequency.coerceIn(1, 7),
-        tasks = tasksText.lines().map { it.trim() }.filter { it.isNotBlank() },
-        sortOrder = initialRoom?.sortOrder ?: 0,
-    )
+    onDismiss: () -> Unit,
+    onSave: (RoomSpec) -> Unit,
+    onDelete: ((String) -> Unit)?,
+) {
+    var form by remember(initialRoom?.id) {
+        mutableStateOf(RoomFormState.from(initialRoom))
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .navigationBarsPadding()
+            .imePadding(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RoomSheetHeader(
+            isNew = initialRoom == null,
+            onDelete = if (initialRoom != null && onDelete != null) {
+                { onDelete(initialRoom.id) }
+            } else {
+                null
+            },
+        )
+        if (initialRoom == null) {
+            RoomPresetChips(
+                selectedPreset = form.preset,
+                onSelectPreset = { item -> form = RoomFormState.fromPreset(item) },
+            )
+        }
+        RoomIdentityFields(
+            zoneName = form.zoneName,
+            name = form.name,
+            sqFtText = form.sqFtText,
+            onZoneChange = { form = form.copy(zoneName = it) },
+            onNameChange = { form = form.copy(name = it) },
+            onSqFtChange = { input -> form = form.copy(sqFtText = input.filter { it.isDigit() }.take(6)) },
+        )
+        FloorAndFrequencySection(
+            floorType = form.floorType,
+            frequency = form.frequency,
+            onSelectFloor = { form = form.copy(floorType = it) },
+            onSelectFrequency = { form = form.copy(frequency = it) },
+        )
+        HorizontalDivider()
+        RoomFixturesAndTasksSection(
+            form = form,
+            onFormChange = { form = it },
+        )
+        RoomSheetActions(
+            onDismiss = onDismiss,
+            onSaveClick = { onSave(form.toRoomSpec(initialRoom, bidId)) },
+        )
+    }
+}
+
+private data class RoomFormState(
+    val preset: RoomPreset,
+    val name: String,
+    val zoneName: String,
+    val floorType: FloorType,
+    val sqFtText: String,
+    val toilets: Int,
+    val urinals: Int,
+    val sinks: Int,
+    val desks: Int,
+    val glassDoors: Int,
+    val frequency: Int,
+    val tasksText: String,
+) {
+    fun toRoomSpec(
+        initialRoom: RoomSpec?,
+        bidId: String,
+    ): RoomSpec {
+        val parsedSqFt = (sqFtText.toIntOrNull() ?: preset.defaultSqFt).coerceIn(20, 500_000)
+        return RoomSpec(
+            id = initialRoom?.id ?: "room-${UUID.randomUUID().toString().take(8)}",
+            bidId = bidId,
+            zoneName = zoneName.trim().ifBlank { "Floor 1" },
+            name = name.trim().ifBlank { preset.displayName },
+            preset = preset,
+            floorType = floorType,
+            cleanableSqFt = parsedSqFt,
+            fixtures = FixtureCounts(toilets, urinals, sinks, desks, glassDoors),
+            frequencyPerWeek = frequency.coerceIn(1, 7),
+            tasks = tasksText.lines().map { it.trim() }.filter { it.isNotBlank() },
+            sortOrder = initialRoom?.sortOrder ?: 0,
+        )
+    }
+
+    companion object {
+        fun from(initialRoom: RoomSpec?): RoomFormState {
+            val preset = initialRoom?.preset ?: RoomPreset.OFFICE_SUITE
+            return RoomFormState(
+                preset = preset,
+                name = initialRoom?.name ?: preset.displayName,
+                zoneName = initialRoom?.zoneName ?: "Floor 1",
+                floorType = initialRoom?.floorType ?: preset.defaultFloorType,
+                sqFtText = (initialRoom?.cleanableSqFt ?: preset.defaultSqFt).toString(),
+                toilets = initialRoom?.fixtures?.toilets ?: preset.defaultFixtures.toilets,
+                urinals = initialRoom?.fixtures?.urinals ?: preset.defaultFixtures.urinals,
+                sinks = initialRoom?.fixtures?.sinks ?: preset.defaultFixtures.sinks,
+                desks = initialRoom?.fixtures?.desks ?: preset.defaultFixtures.desks,
+                glassDoors = initialRoom?.fixtures?.glassDoors ?: preset.defaultFixtures.glassDoors,
+                frequency = initialRoom?.frequencyPerWeek ?: preset.defaultFrequency,
+                tasksText = (initialRoom?.tasks ?: preset.defaultTasks).joinToString("\n"),
+            )
+        }
+
+        fun fromPreset(item: RoomPreset): RoomFormState =
+            RoomFormState(
+                preset = item,
+                name = item.displayName,
+                zoneName = "Floor 1",
+                floorType = item.defaultFloorType,
+                sqFtText = item.defaultSqFt.toString(),
+                toilets = item.defaultFixtures.toilets,
+                urinals = item.defaultFixtures.urinals,
+                sinks = item.defaultFixtures.sinks,
+                desks = item.defaultFixtures.desks,
+                glassDoors = item.defaultFixtures.glassDoors,
+                frequency = item.defaultFrequency,
+                tasksText = item.defaultTasks.joinToString("\n"),
+            )
+    }
 }
 
 @Composable
 private fun RoomFixturesAndTasksSection(
-    toilets: Int,
-    urinals: Int,
-    sinks: Int,
-    desks: Int,
-    glassDoors: Int,
-    tasksText: String,
-    onToiletsChange: (Int) -> Unit,
-    onUrinalsChange: (Int) -> Unit,
-    onSinksChange: (Int) -> Unit,
-    onDesksChange: (Int) -> Unit,
-    onGlassChange: (Int) -> Unit,
-    onTasksChange: (String) -> Unit,
+    form: RoomFormState,
+    onFormChange: (RoomFormState) -> Unit,
 ) {
     Text("Fixture Density (ISSA 612 Multipliers)", style = MaterialTheme.typography.titleSmall)
-    FixtureStepperRow("Toilets", toilets, "toilets", onToiletsChange)
-    FixtureStepperRow("Urinals", urinals, "urinals", onUrinalsChange)
-    FixtureStepperRow("Sinks", sinks, "sinks", onSinksChange)
-    FixtureStepperRow("Desks / Workstations", desks, "desks", onDesksChange)
-    FixtureStepperRow("Glass Doors / Partitions", glassDoors, "glass", onGlassChange)
+    FixtureStepperRow("Toilets", form.toilets, "toilets") { onFormChange(form.copy(toilets = it)) }
+    FixtureStepperRow("Urinals", form.urinals, "urinals") { onFormChange(form.copy(urinals = it)) }
+    FixtureStepperRow("Sinks", form.sinks, "sinks") { onFormChange(form.copy(sinks = it)) }
+    FixtureStepperRow("Desks / Workstations", form.desks, "desks") { onFormChange(form.copy(desks = it)) }
+    FixtureStepperRow("Glass Doors / Partitions", form.glassDoors, "glass") { onFormChange(form.copy(glassDoors = it)) }
 
     OutlinedTextField(
-        value = tasksText,
-        onValueChange = onTasksChange,
+        value = form.tasksText,
+        onValueChange = { onFormChange(form.copy(tasksText = it)) },
         label = { Text("Nightly / Weekly Tasks (1 per line)") },
         minLines = 2,
         maxLines = 4,

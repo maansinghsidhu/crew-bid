@@ -172,28 +172,7 @@ private fun AiWalkthroughInputCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(
-                    onClick = {
-                        onNotesChange(
-                            "Medical clinic waiting lobby 800 sqft VCT 5x/wk\n" +
-                                "6 exam rooms 1440 sqft VCT 6 sinks 5x/wk\n" +
-                                "Staff breakroom 360 sqft tile 2 sinks 5x/wk",
-                        )
-                    },
-                    label = { Text("Medical Template") },
-                )
-                AssistChip(
-                    onClick = {
-                        onNotesChange(
-                            "Showroom floor 3200 sqft concrete 4 glass doors 6x/wk\n" +
-                                "Back office 650 sqft carpet 4 desks 3x/wk\n" +
-                                "Customer restrooms 320 sqft tile 3 toilets 2 sinks 6x/wk",
-                        )
-                    },
-                    label = { Text("Retail Template") },
-                )
-            }
+            AiTemplateChipsRow(onNotesChange = onNotesChange)
 
             OutlinedTextField(
                 value = notes,
@@ -235,6 +214,33 @@ private fun AiWalkthroughInputCard(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AiTemplateChipsRow(onNotesChange: (String) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AssistChip(
+            onClick = {
+                onNotesChange(
+                    "Medical clinic waiting lobby 800 sqft VCT 5x/wk\n" +
+                        "6 exam rooms 1440 sqft VCT 6 sinks 5x/wk\n" +
+                        "Staff breakroom 360 sqft tile 2 sinks 5x/wk",
+                )
+            },
+            label = { Text("Medical Template") },
+        )
+        AssistChip(
+            onClick = {
+                onNotesChange(
+                    "Showroom floor 3200 sqft concrete 4 glass doors 6x/wk\n" +
+                        "Back office 650 sqft carpet 4 desks 3x/wk\n" +
+                        "Customer restrooms 320 sqft tile 3 toilets 2 sinks 6x/wk",
+                )
+            },
+            label = { Text("Retail Template") },
+        )
     }
 }
 

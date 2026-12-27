@@ -74,42 +74,7 @@ fun CrewBidApp(
         viewModel.showMessage(null)
     }
 
-    val createCsvLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv"),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                writeTextToUri(context, uri, viewModel.buildCsvOrTextExport(asCsv = true))
-                viewModel.showMessage("Saved CSV scope breakdown")
-            }
-        }
-    }
-
-    val createJsonLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                writeTextToUri(context, uri, viewModel.exportBackupJson())
-                viewModel.showMessage("Saved JSON backup")
-            }
-        }
-    }
-
-    val importJsonLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val raw = readTextFromUriBounded(context, uri)
-                if (raw == null) {
-                    viewModel.showMessage("File exceeds 2 MB safety limit or could not be read.")
-                } else {
-                    viewModel.importBackupJson(raw)
-                }
-            }
-        }
-    }
+    val launchers = rememberBackupLaunchers(context = context, scope = scope, viewModel = viewModel)
 
     CrewBidTheme(useDynamicColor = state.useDynamicColor) {
         Box(
@@ -154,11 +119,69 @@ fun CrewBidApp(
                 onDismissRoomSheet = { showRoomSheet = false },
                 onDismissBuildingDialog = { showBuildingDialog = false },
                 onDismissExportSheet = { showExportSheet = false },
-                onLaunchCsv = { slug -> createCsvLauncher.launch("${slug}_scope.csv") },
-                onLaunchJsonExport = { createJsonLauncher.launch("crewbid_backup.json") },
-                onLaunchJsonImport = { importJsonLauncher.launch(arrayOf("application/json", "text/*")) },
+                onLaunchCsv = launchers.launchCsv,
+                onLaunchJsonExport = launchers.launchJsonExport,
+                onLaunchJsonImport = launchers.launchJsonImport,
             )
         }
+    }
+}
+
+private data class BackupLaunchers(
+    val launchCsv: (String) -> Unit,
+    val launchJsonExport: () -> Unit,
+    val launchJsonImport: () -> Unit,
+)
+
+@Composable
+private fun rememberBackupLaunchers(
+    context: Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    viewModel: CrewBidViewModel,
+): BackupLaunchers {
+    val createCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                writeTextToUri(context, uri, viewModel.buildCsvOrTextExport(asCsv = true))
+                viewModel.showMessage("Saved CSV scope breakdown")
+            }
+        }
+    }
+
+    val createJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                writeTextToUri(context, uri, viewModel.exportBackupJson())
+                viewModel.showMessage("Saved JSON backup")
+            }
+        }
+    }
+
+    val importJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val raw = readTextFromUriBounded(context, uri)
+                if (raw == null) {
+                    viewModel.showMessage("File exceeds 2 MB safety limit or could not be read.")
+                } else {
+                    viewModel.importBackupJson(raw)
+                }
+            }
+        }
+    }
+
+    return remember(createCsvLauncher, createJsonLauncher, importJsonLauncher) {
+        BackupLaunchers(
+            launchCsv = { slug -> createCsvLauncher.launch("${slug}_scope.csv") },
+            launchJsonExport = { createJsonLauncher.launch("crewbid_backup.json") },
+            launchJsonImport = { importJsonLauncher.launch(arrayOf("application/json", "text/*")) },
+        )
     }
 }
 
