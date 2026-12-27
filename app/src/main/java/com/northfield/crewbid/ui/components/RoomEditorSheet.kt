@@ -37,8 +37,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.northfield.crewbid.domain.FixtureCounts
@@ -48,7 +51,7 @@ import com.northfield.crewbid.domain.RoomSpec
 import com.northfield.crewbid.ui.theme.TabularCompactStyle
 import java.util.UUID
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 fun RoomEditorSheet(
     initialRoom: RoomSpec?,
@@ -89,7 +92,8 @@ private fun RoomEditorSheetBody(
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
             .navigationBarsPadding()
-            .imePadding(),
+            .imePadding()
+            .semantics { testTagsAsResourceId = true },
     ) {
         Column(
             modifier = Modifier

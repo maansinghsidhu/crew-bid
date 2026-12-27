@@ -1,5 +1,6 @@
 package com.northfield.crewbid.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import com.northfield.crewbid.MainActivity
 import org.junit.Rule
@@ -41,7 +43,7 @@ class CrewBidUiTest {
         }
         composeRule.onNodeWithTag("room_name_input").performTextInput(" - Suite 305 Lab")
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("save_room_button").performClick()
+        composeRule.onNodeWithTag("save_room_button").performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(timeoutMillis = 5_000) {
             ShadowLooper.idleMainLooper()
             composeRule.onAllNodesWithTag("save_room_button").fetchSemanticsNodes().isEmpty()
