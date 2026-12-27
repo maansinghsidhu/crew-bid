@@ -1,0 +1,10 @@
+CrewBid est l'application ultime de calcul de devis de nettoyage commercial et de marge pour les professionnels. Basé sur les normes ISSA 612.
+
+FONCTIONNALITÉS CLÉS:
+• Moteur pièce par pièce ISSA 612.
+• Registre des charges et des marges nettes.
+• Mode hors ligne pour chiffrer sur les chantiers.
+• Exportation TXT et CSV.
+• CrewBid Pro: Assistant IA Gemini et devis PDF professionnels.
+
+Zéro publicité, 100% sécurisé.

@@ -1,0 +1,10 @@
+CrewBid, temizlik yüklenicileri ve tesis yöneticileri için geliştirilmiş nihai çevrimdışı ticari temizlik teklif hesaplayıcısı ve marj motorudur. Endüstri standardı ISSA 612 zaman standartlarına dayanır.
+
+TEMEL ÖZELLİKLER:
+• ISSA 612 Oda Oda Hesaplama Motoru.
+• Bordro Yükü & Marj Şelale Defteri.
+• Çevrimdışı Çalışma.
+• CSV & TXT Dışa Aktarma.
+• CrewBid Pro (İsteğe Bağlı Bulut): Gemini AI gezinti oluşturucu ve profesyonel PDF teklifleri.
+
+Reklam yok, takipçi yok.

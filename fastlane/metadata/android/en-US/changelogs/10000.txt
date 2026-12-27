@@ -1,0 +1,1 @@
+Initial v1.0.0 release! ISSA 612 commercial cleaning bid calculator, payroll burden waterfall ledger, offline-first Room persistence, and optional CrewBid Pro cloud features.

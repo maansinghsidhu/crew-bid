@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrewBid</string>
+    <string name="widget_description">활성 월간 청소 계약 파이프라인 및 평균 매출총이익률.</string>
+    <string name="shortcut_new_walkthrough">새로운 실사</string>
+    <string name="shortcut_new_walkthrough_long">새로운 상업용 청소 입찰 실사 시작</string>
+    <string name="shortcut_margin_ledger">마진 원장</string>
+    <string name="shortcut_margin_ledger_long">인건비 부담 및 마진 폭포수 원장 검사</string>
+</resources>

@@ -1,0 +1,10 @@
+CrewBid es la aplicación definitiva de cálculo de ofertas de limpieza comercial y motor de cascada de márgenes para contratistas de limpieza y profesionales independientes. Basado en los estándares de tiempo ISSA 612.
+
+CARACTERÍSTICAS PRINCIPALES:
+• Motor ISSA 612: Calcula tasas de producción y tiempos de limpieza por habitación.
+• Libro de Márgenes y Cargas: Factoriza FICA, impuestos, suministros y margen neto.
+• Sin conexión: Base de datos local para presupuestar en el sitio de trabajo.
+• Exportación CSV y TXT.
+• CrewBid Pro: Constructor de visitas con IA Gemini, PDF profesionales y sincronización en la nube.
+
+Cero anuncios, 100% privado y fuera de línea.

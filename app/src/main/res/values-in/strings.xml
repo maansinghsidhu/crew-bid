@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrewBid</string>
+    <string name="widget_description">Pipeline kontrak pembersihan bulanan aktif dan margin kotor rata-rata.</string>
+    <string name="shortcut_new_walkthrough">Survei Baru</string>
+    <string name="shortcut_new_walkthrough_long">Mulai survei penawaran pembersihan komersial baru</string>
+    <string name="shortcut_margin_ledger">Buku Besar Margin</string>
+    <string name="shortcut_margin_ledger_long">Periksa beban tenaga kerja dan buku besar air terjun margin</string>
+</resources>

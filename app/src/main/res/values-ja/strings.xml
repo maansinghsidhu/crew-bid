@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrewBid</string>
+    <string name="widget_description">アクティブな毎月の清掃契約パイプラインと平均粗利益率。</string>
+    <string name="shortcut_new_walkthrough">新規ウォークスルー</string>
+    <string name="shortcut_new_walkthrough_long">新しい商業清掃入札ウォークスルーを開始</string>
+    <string name="shortcut_margin_ledger">マージン台帳</string>
+    <string name="shortcut_margin_ledger_long">人件費負担とマージンウォーターフォール台帳を検査</string>
+</resources>

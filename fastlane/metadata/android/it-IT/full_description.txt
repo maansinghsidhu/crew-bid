@@ -1,0 +1,10 @@
+CrewBid è l'applicazione definitiva per il calcolo di preventivi di pulizia commerciale e margini per appaltatori e professionisti. Basato sugli standard ISSA 612.
+
+CARATTERISTICHE PRINCIPALI:
+• Motore stanza per stanza ISSA 612.
+• Registro oneri lavorativi e margini netti.
+• Funzionamento offline.
+• Esportazione rapida CSV e TXT.
+• CrewBid Pro: IA Gemini per walkthrough e PDF professionali.
+
+Senza pubblicità e orientato alla privacy.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrewBid</string>
+    <string name="widget_description">Pipeline ativo de contratos de limpeza mensal e margem bruta média.</string>
+    <string name="shortcut_new_walkthrough">Nova Vistoria</string>
+    <string name="shortcut_new_walkthrough_long">Iniciar uma nova vistoria comercial de proposta de limpeza</string>
+    <string name="shortcut_margin_ledger">Livro de Margem</string>
+    <string name="shortcut_margin_ledger_long">Inspecionar encargos trabalhistas e livro de cascata de margem</string>
+</resources>

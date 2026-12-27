@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrewBid</string>
+    <string name="widget_description">خط أنابيب عقود التنظيف الشهري النشط ومتوسط هامش الربح الإجمالي.</string>
+    <string name="shortcut_new_walkthrough">جولة جديدة</string>
+    <string name="shortcut_new_walkthrough_long">بدء جولة جديدة لتقديم عرض سعر تنظيف تجاري</string>
+    <string name="shortcut_margin_ledger">دفتر الهامش</string>
+    <string name="shortcut_margin_ledger_long">فحص عبء العمل ودفتري شلال الهوامش</string>
+</resources>

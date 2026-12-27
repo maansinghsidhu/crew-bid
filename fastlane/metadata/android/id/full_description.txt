@@ -1,0 +1,10 @@
+CrewBid adalah aplikasi kalkulator penawaran pembersihan komersial offline-first dan mesin margin untuk kontraktor kebersihan. Berdasarkan standar ISSA 612.
+
+FITUR UTAMA:
+• Mesin Ruangan ISSA 612 untuk waktu pembersihan akurat.
+• Beban Penggajian & Buku Besar Margin.
+• Berfungsi offline tanpa internet.
+• Ekspor CSV & TXT instan.
+• CrewBid Pro Opsional dengan Gemini AI dan proposal PDF bermerek.
+
+Tanpa iklan, tanpa pelacak.

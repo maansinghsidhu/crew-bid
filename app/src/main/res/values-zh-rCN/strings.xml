@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrewBid</string>
+    <string name="widget_description">活跃的每月清洁合同管道和平均毛利率。</string>
+    <string name="shortcut_new_walkthrough">新建实地勘测</string>
+    <string name="shortcut_new_walkthrough_long">开始一项新的商业清洁投标实地勘测</string>
+    <string name="shortcut_margin_ledger">利润总账</string>
+    <string name="shortcut_margin_ledger_long">检查劳动力负担与利润瀑布总账</string>
+</resources>
