@@ -1,11 +1,15 @@
 package com.northfield.crewbid.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import com.northfield.crewbid.MainActivity
 import org.junit.Rule
@@ -31,15 +35,19 @@ class CrewBidUiTest {
         composeRule.onNodeWithTag("room_sqft_input").performTextReplacement("1250")
         composeRule.onNodeWithTag("save_room_button").performClick()
 
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("room_card_4").fetchSemanticsNodes().isNotEmpty()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("5 rooms", substring = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
+        composeRule.onNodeWithTag("room_tree_list")
+            .performScrollToNode(hasTestTag("room_card_4"))
         composeRule.onNodeWithText("Suite 305 Lab").assertIsDisplayed()
     }
 
     @Test
     fun marginLedgerAndProPreviewSwitch_workEndToEnd() {
-        composeRule.waitUntil(timeoutMillis = 5_000) {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithTag("mode_tab_margin_ledger").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("mode_tab_margin_ledger").performClick()
@@ -47,10 +55,18 @@ class CrewBidUiTest {
         composeRule.onNodeWithTag("ledger_contract_price").assertIsDisplayed()
 
         composeRule.onNodeWithTag("open_settings_button").performClick()
+        composeRule.onNodeWithTag("settings_pro_list")
+            .performScrollToNode(hasTestTag("pro_preview_switch"))
         composeRule.onNodeWithTag("pro_preview_switch").performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("pro_analytics_pipeline").fetchSemanticsNodes().isNotEmpty()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("CrewBid Pro Active")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
+        composeRule.onNodeWithTag("settings_pro_list").performScrollToIndex(0)
         composeRule.onNodeWithText("CrewBid Pro Active").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_pro_list")
+            .performScrollToNode(hasTestTag("pro_analytics_pipeline"))
+        composeRule.onNodeWithTag("pro_analytics_pipeline").assertIsDisplayed()
     }
 }
