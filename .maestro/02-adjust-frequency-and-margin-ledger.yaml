@@ -1,0 +1,31 @@
+appId: com.northfield.crewbid
+---
+- launchApp:
+    appId: com.northfield.crewbid
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "add_room_button"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "room_freq_inc_0"
+    direction: DOWN
+- assertVisible: "5x/wk"
+- tapOn:
+    id: "room_freq_inc_0"
+- extendedWaitUntil:
+    visible: "6x/wk"
+    timeout: 8000
+- takeScreenshot: "02-crewbid-freq-6x"
+- tapOn:
+    id: "mode_tab_margin_ledger"
+- extendedWaitUntil:
+    visible:
+      id: "margin_waterfall_canvas"
+    timeout: 8000
+- assertVisible:
+    id: "ledger_contract_price"
+- assertVisible:
+    id: "ledger_margin_percent"
+- takeScreenshot: "02-crewbid-margin-ledger"
