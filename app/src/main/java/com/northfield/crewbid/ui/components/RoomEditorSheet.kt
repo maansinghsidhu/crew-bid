@@ -158,7 +158,6 @@ private fun RoomEditorContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
             .navigationBarsPadding()
             .imePadding()
@@ -166,33 +165,40 @@ private fun RoomEditorContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         RoomEditorHeader(isNew = isNew, onDelete = onDelete)
-        if (isNew) {
-            RoomPresetChips(selected = draft.preset) { onDraftChange(draft.applyPreset(it)) }
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (isNew) {
+                RoomPresetChips(selected = draft.preset) { onDraftChange(draft.applyPreset(it)) }
+            }
+            RoomTextInputs(
+                zoneName = draft.zoneName,
+                onZoneChange = { onDraftChange(draft.copy(zoneName = it)) },
+                name = draft.name,
+                onNameChange = { onDraftChange(draft.copy(name = it)) },
+                sqFtText = draft.sqFtText,
+                onSqFtChange = { input -> onDraftChange(draft.copy(sqFtText = input.filter { it.isDigit() }.take(6))) },
+            )
+            RoomSurfaceAndFrequency(
+                floorType = draft.floorType,
+                onFloorSelect = { onDraftChange(draft.copy(floorType = it)) },
+                frequency = draft.frequency,
+                onFrequencySelect = { onDraftChange(draft.copy(frequency = it)) },
+            )
+            HorizontalDivider()
+            RoomFixtureSection(draft = draft, onDraftChange = onDraftChange)
+            OutlinedTextField(
+                value = draft.tasksText,
+                onValueChange = { onDraftChange(draft.copy(tasksText = it)) },
+                label = { Text(stringResource(R.string.editor_tasks_label)) },
+                minLines = 2,
+                maxLines = 4,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-        RoomTextInputs(
-            zoneName = draft.zoneName,
-            onZoneChange = { onDraftChange(draft.copy(zoneName = it)) },
-            name = draft.name,
-            onNameChange = { onDraftChange(draft.copy(name = it)) },
-            sqFtText = draft.sqFtText,
-            onSqFtChange = { input -> onDraftChange(draft.copy(sqFtText = input.filter { it.isDigit() }.take(6))) },
-        )
-        RoomSurfaceAndFrequency(
-            floorType = draft.floorType,
-            onFloorSelect = { onDraftChange(draft.copy(floorType = it)) },
-            frequency = draft.frequency,
-            onFrequencySelect = { onDraftChange(draft.copy(frequency = it)) },
-        )
-        HorizontalDivider()
-        RoomFixtureSection(draft = draft, onDraftChange = onDraftChange)
-        OutlinedTextField(
-            value = draft.tasksText,
-            onValueChange = { onDraftChange(draft.copy(tasksText = it)) },
-            label = { Text(stringResource(R.string.editor_tasks_label)) },
-            minLines = 2,
-            maxLines = 4,
-            modifier = Modifier.fillMaxWidth(),
-        )
         RoomEditorFooter(onDismiss = onDismiss, onConfirm = onConfirm)
     }
 }
