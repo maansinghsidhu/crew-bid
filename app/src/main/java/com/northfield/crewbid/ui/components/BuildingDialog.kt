@@ -18,13 +18,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import com.northfield.crewbid.R
 import com.northfield.crewbid.domain.BidStatus
 import com.northfield.crewbid.domain.BuildingBid
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun BuildingDialog(
     existingBid: BuildingBid?,
@@ -44,92 +49,134 @@ fun BuildingDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = {
-            Text(if (isNew) "New Building Walkthrough" else "Edit Building Profile")
+            Text(
+                stringResource(if (isNew) R.string.building_new_title else R.string.building_edit_title),
+            )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = buildingName,
-                    onValueChange = { buildingName = it },
-                    label = { Text("Building Name") },
-                    placeholder = { Text("e.g. Harborview Clinic") },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("building_name_input"),
-                )
-                OutlinedTextField(
-                    value = clientName,
-                    onValueChange = { clientName = it },
-                    label = { Text("Client / Property Manager") },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("building_client_input"),
-                )
-                OutlinedTextField(
-                    value = facilityType,
-                    onValueChange = { facilityType = it },
-                    label = { Text("Facility Type") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (!isNew) {
-                    Text("Bid Status", style = MaterialTheme.typography.titleSmall)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        BidStatus.entries.forEach { item ->
-                            FilterChip(
-                                selected = status == item,
-                                onClick = { status = item },
-                                label = { Text(item.label) },
-                            )
-                        }
-                    }
-                }
-                if (!isNew && canDelete) {
-                    BuildingDeleteSection(
-                        confirmDelete = confirmDelete,
-                        onRequestConfirm = { confirmDelete = true },
-                        onCancelConfirm = { confirmDelete = false },
-                        onDelete = onDelete,
-                    )
-                }
-            }
+            BuildingDialogBody(
+                buildingName = buildingName,
+                onBuildingNameChange = { buildingName = it },
+                clientName = clientName,
+                onClientNameChange = { clientName = it },
+                facilityType = facilityType,
+                onFacilityTypeChange = { facilityType = it },
+                isNew = isNew,
+                status = status,
+                onStatusChange = { status = it },
+                canDelete = canDelete,
+                confirmDelete = confirmDelete,
+                onConfirmDeleteToggle = { confirmDelete = it },
+                onDelete = onDelete,
+            )
         },
         confirmButton = {
             Button(
                 onClick = { onSave(buildingName, clientName, facilityType, status) },
                 modifier = Modifier.testTag("save_building_button"),
             ) {
-                Text(if (isNew) "Create Bid" else "Save Changes")
+                Text(
+                    stringResource(if (isNew) R.string.action_create_bid else R.string.action_save_changes),
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun BuildingDeleteSection(
+private fun BuildingDialogBody(
+    buildingName: String,
+    onBuildingNameChange: (String) -> Unit,
+    clientName: String,
+    onClientNameChange: (String) -> Unit,
+    facilityType: String,
+    onFacilityTypeChange: (String) -> Unit,
+    isNew: Boolean,
+    status: BidStatus,
+    onStatusChange: (BidStatus) -> Unit,
+    canDelete: Boolean,
     confirmDelete: Boolean,
-    onRequestConfirm: () -> Unit,
-    onCancelConfirm: () -> Unit,
+    onConfirmDeleteToggle: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedTextField(
+            value = buildingName,
+            onValueChange = onBuildingNameChange,
+            label = { Text(stringResource(R.string.building_name_label)) },
+            placeholder = { Text(stringResource(R.string.building_name_placeholder)) },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("building_name_input"),
+        )
+        OutlinedTextField(
+            value = clientName,
+            onValueChange = onClientNameChange,
+            label = { Text(stringResource(R.string.building_client_label)) },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("building_client_input"),
+        )
+        OutlinedTextField(
+            value = facilityType,
+            onValueChange = onFacilityTypeChange,
+            label = { Text(stringResource(R.string.building_facility_label)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (!isNew) {
+            Text(stringResource(R.string.building_status_label), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BidStatus.entries.forEach { item ->
+                    FilterChip(
+                        selected = status == item,
+                        onClick = { onStatusChange(item) },
+                        label = { Text(item.label) },
+                    )
+                }
+            }
+        }
+        if (!isNew && canDelete) {
+            DeleteBidPromptRow(
+                confirmDelete = confirmDelete,
+                onConfirmDeleteToggle = onConfirmDeleteToggle,
+                onDelete = onDelete,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeleteBidPromptRow(
+    confirmDelete: Boolean,
+    onConfirmDeleteToggle: (Boolean) -> Unit,
     onDelete: () -> Unit,
 ) {
     if (confirmDelete) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onCancelConfirm) { Text("Keep") }
+            TextButton(onClick = { onConfirmDeleteToggle(false) }) {
+                Text(stringResource(R.string.action_keep))
+            }
             TextButton(onClick = onDelete) {
-                Text("Confirm Delete", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.action_confirm_delete), color = MaterialTheme.colorScheme.error)
             }
         }
     } else {
-        TextButton(onClick = onRequestConfirm) {
-            Text("Delete Building Bid", color = MaterialTheme.colorScheme.error)
+        TextButton(onClick = { onConfirmDeleteToggle(true) }) {
+            Text(stringResource(R.string.action_delete_bid), color = MaterialTheme.colorScheme.error)
         }
     }
 }

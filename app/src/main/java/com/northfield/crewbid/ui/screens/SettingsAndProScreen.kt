@@ -44,14 +44,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.northfield.crewbid.BuildConfig
+import com.northfield.crewbid.R
+import com.northfield.crewbid.data.billing.BillingProductUi
 import com.northfield.crewbid.domain.IssaProductionRates
 import com.northfield.crewbid.ui.CrewBidUiState
 import com.northfield.crewbid.ui.theme.TabularCompactStyle
 import com.northfield.crewbid.ui.theme.TabularMetricStyle
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,13 +75,13 @@ fun SettingsAndProScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Settings & CrewBid Pro") },
+                title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("settings_back_button"),
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to workspace")
+                    IconButton(onClick = onBack, modifier = Modifier.testTag("settings_back_button")) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.settings_back_cd),
+                        )
                     }
                 },
             )
@@ -94,45 +96,19 @@ fun SettingsAndProScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item(key = "pro_tier_card") {
-                ProBillingSection(
-                    state = state,
-                    onPurchaseProduct = onPurchaseProduct,
-                    onRestorePurchases = onRestorePurchases,
-                    onToggleDebugProPreview = onToggleDebugProPreview,
-                )
+                ProBillingSection(state, onPurchaseProduct, onRestorePurchases, onToggleDebugProPreview)
             }
-
-            item(key = "pipeline_analytics") {
-                PipelineAnalyticsCard(state = state)
-            }
-
+            item(key = "pipeline_analytics") { PipelineAnalyticsCard(state = state) }
             item(key = "custom_issa_rates") {
-                CustomIssaRatesCard(
-                    rates = state.customRates,
-                    isPro = state.entitlement.isPro,
-                    onSaveRates = onSaveCustomRates,
-                )
+                CustomIssaRatesCard(state.customRates, state.entitlement.isPro, onSaveCustomRates)
             }
-
             item(key = "cloud_sync") {
-                CloudSyncSection(
-                    state = state,
-                    onGoogleSignIn = onGoogleSignIn,
-                    onSyncNow = onSyncNow,
-                    onSignOut = onSignOut,
-                )
+                CloudSyncSection(state, onGoogleSignIn, onSyncNow, onSignOut)
             }
-
             item(key = "theme_prefs") {
-                ThemePreferencesCard(
-                    useDynamicColor = state.useDynamicColor,
-                    onToggleDynamicColor = onToggleDynamicColor,
-                )
+                ThemePreferencesCard(state.useDynamicColor, onToggleDynamicColor)
             }
-
-            item(key = "settings_spacer") {
-                Spacer(modifier = Modifier.height(24.dp))
-            }
+            item(key = "settings_spacer") { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }
 }
@@ -150,88 +126,67 @@ private fun ProBillingSection(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(
-                    imageVector = Icons.Default.WorkspacePremium,
+                    Icons.Default.WorkspacePremium,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.secondary,
                 )
                 Text(
-                    text = if (ent.isPro) "CrewBid Pro Active" else "Upgrade to CrewBid Pro",
+                    text = stringResource(if (ent.isPro) R.string.pro_active_heading else R.string.pro_upgrade_heading),
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.testTag("pro_status_heading"),
                 )
             }
             Text(
-                text = "Includes Gemini AI Walkthrough Scope Builder, Branded PDF Proposals, " +
-                    "Custom ISSA Rates, Multi-Shift Crew Planner & Multi-Device Firestore Sync.",
+                text = stringResource(R.string.pro_benefits_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-
             if (ent.isPurchasePending) {
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = "Payment pending confirmation from Google Play. Features unlock upon settlement.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(10.dp),
-                    )
-                }
+                PendingPurchaseNotice()
             }
-
             ent.products.forEach { product ->
-                ProOfferCard(
-                    title = product.title,
-                    subtitle = product.subtitle,
-                    formattedPrice = product.formattedPrice,
-                    badgeText = product.badgeText,
-                    productId = product.productId,
-                    onPurchaseProduct = onPurchaseProduct,
-                )
+                BillingProductCard(product = product, onPurchase = { onPurchaseProduct(product.productId) })
             }
-
             OutlinedButton(
                 onClick = onRestorePurchases,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("restore_purchases_button"),
             ) {
-                Text("Restore Google Play Purchases")
+                Text(stringResource(R.string.pro_restore_purchases))
             }
-
             if (BuildConfig.DEBUG) {
-                HorizontalDivider()
-                DebugProPreviewRow(
-                    enabled = ent.isDebugPreviewEnabled,
-                    onToggle = onToggleDebugProPreview,
-                )
+                DebugProPreviewRow(checked = ent.isDebugPreviewEnabled, onCheckedChange = onToggleDebugProPreview)
             }
         }
     }
 }
 
 @Composable
-private fun ProOfferCard(
-    title: String,
-    subtitle: String,
-    formattedPrice: String,
-    badgeText: String?,
-    productId: String,
-    onPurchaseProduct: (String) -> Unit,
+private fun PendingPurchaseNotice() {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = stringResource(R.string.pro_pending_notice),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(10.dp),
+        )
+    }
+}
+
+@Composable
+private fun BillingProductCard(
+    product: BillingProductUi,
+    onPurchase: () -> Unit,
 ) {
-    val isBestValue = badgeText != null
+    val isBestValue = product.badgeText != null
     Card(
         colors = CardDefaults.cardColors(
             containerColor = if (isBestValue) {
@@ -242,11 +197,7 @@ private fun ProOfferCard(
         ),
         border = BorderStroke(
             width = if (isBestValue) 1.5.dp else 1.dp,
-            color = if (isBestValue) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            },
+            color = if (isBestValue) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
         ),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -258,21 +209,18 @@ private fun ProOfferCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                if (badgeText != null) {
+                if (product.badgeText != null) {
                     Text(
-                        text = badgeText,
+                        text = product.badgeText,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary,
                     )
                 }
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall)
+                Text(product.title, style = MaterialTheme.typography.titleSmall)
+                Text(product.subtitle, style = MaterialTheme.typography.bodySmall)
             }
-            Button(
-                onClick = { onPurchaseProduct(productId) },
-                modifier = Modifier.testTag("buy_$productId"),
-            ) {
-                Text(formattedPrice)
+            Button(onClick = onPurchase, modifier = Modifier.testTag("buy_${product.productId}")) {
+                Text(product.formattedPrice)
             }
         }
     }
@@ -280,25 +228,26 @@ private fun ProOfferCard(
 
 @Composable
 private fun DebugProPreviewRow(
-    enabled: Boolean,
-    onToggle: (Boolean) -> Unit,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
 ) {
+    HorizontalDivider()
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text("Debug Pro Preview (QA Only)", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.pro_debug_title), style = MaterialTheme.typography.titleSmall)
             Text(
-                text = "Simulates active Pro entitlement offline without Play Billing.",
+                text = stringResource(R.string.pro_debug_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Switch(
-            checked = enabled,
-            onCheckedChange = onToggle,
+            checked = checked,
+            onCheckedChange = onCheckedChange,
             modifier = Modifier.testTag("pro_preview_switch"),
         )
     }
@@ -312,25 +261,21 @@ private fun PipelineAnalyticsCard(state: CrewBidUiState) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Win/Loss Pipeline Analytics", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.analytics_title), style = MaterialTheme.typography.titleMedium)
                 if (!state.entitlement.isPro) {
-                    Icon(Icons.Default.Lock, contentDescription = "Pro analytics")
+                    Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.analytics_pro_cd))
                 }
             }
             if (state.entitlement.isPro) {
                 Text(
-                    text = String.format(
-                        Locale.US,
-                        "Active Pipeline: $%,.2f/mo · Won: $%,.2f/mo",
+                    text = stringResource(
+                        R.string.analytics_pipeline_fmt,
                         analytics.activeMonthlyPipeline,
                         analytics.wonMonthlyRevenue,
                     ),
@@ -339,9 +284,8 @@ private fun PipelineAnalyticsCard(state: CrewBidUiState) {
                     modifier = Modifier.testTag("pro_analytics_pipeline"),
                 )
                 Text(
-                    text = String.format(
-                        Locale.US,
-                        "%d total bids · Avg Margin: %.1f%% · Win Rate: %.0f%%",
+                    text = stringResource(
+                        R.string.analytics_summary_fmt,
                         analytics.totalBids,
                         analytics.averageGrossMarginPercent,
                         analytics.winRatePercent,
@@ -350,7 +294,7 @@ private fun PipelineAnalyticsCard(state: CrewBidUiState) {
                 )
             } else {
                 Text(
-                    text = "Track won vs lost commercial bids and weighted gross margin across your portfolio.",
+                    text = stringResource(R.string.analytics_locked_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -374,51 +318,22 @@ private fun CustomIssaRatesCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text("Custom ISSA 612 Production Rates", style = MaterialTheme.typography.titleMedium)
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.custom_rates_title), style = MaterialTheme.typography.titleMedium)
                 if (!isPro) {
-                    Icon(Icons.Default.Lock, contentDescription = "Pro feature")
+                    Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.pro_feature_cd))
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = carpetText,
-                    onValueChange = { carpetText = it.filter { ch -> ch.isDigit() } },
-                    enabled = isPro,
-                    label = { Text("Carpet sf/hr") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedTextField(
-                    value = vctText,
-                    onValueChange = { vctText = it.filter { ch -> ch.isDigit() } },
-                    enabled = isPro,
-                    label = { Text("VCT sf/hr") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedTextField(
-                    value = toiletMinText,
-                    onValueChange = { toiletMinText = it },
-                    enabled = isPro,
-                    label = { Text("Toilet min") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            IssaRateInputsRow(
+                carpetText = carpetText,
+                onCarpetChange = { carpetText = it.filter { ch -> ch.isDigit() } },
+                vctText = vctText,
+                onVctChange = { vctText = it.filter { ch -> ch.isDigit() } },
+                toiletMinText = toiletMinText,
+                onToiletChange = { toiletMinText = it },
+                enabled = isPro,
+            )
             if (isPro) {
                 Button(
                     onClick = {
@@ -435,10 +350,51 @@ private fun CustomIssaRatesCard(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Save Company Production Rates")
+                    Text(stringResource(R.string.custom_rates_save))
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun IssaRateInputsRow(
+    carpetText: String,
+    onCarpetChange: (String) -> Unit,
+    vctText: String,
+    onVctChange: (String) -> Unit,
+    toiletMinText: String,
+    onToiletChange: (String) -> Unit,
+    enabled: Boolean,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = carpetText,
+            onValueChange = onCarpetChange,
+            enabled = enabled,
+            label = { Text(stringResource(R.string.custom_rates_carpet)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = vctText,
+            onValueChange = onVctChange,
+            enabled = enabled,
+            label = { Text(stringResource(R.string.custom_rates_vct)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = toiletMinText,
+            onValueChange = onToiletChange,
+            enabled = enabled,
+            label = { Text(stringResource(R.string.custom_rates_toilet)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -455,16 +411,10 @@ private fun CloudSyncSection(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.CloudDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text("Optional Multi-Estimator Cloud Sync", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.cloud_sync_title), style = MaterialTheme.typography.titleMedium)
             }
             Text(
                 text = sync.statusMessage,
@@ -477,25 +427,23 @@ private fun CloudSyncSection(
                     enabled = !sync.isSyncing,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Sign In with Google (Optional)")
+                    Text(stringResource(R.string.cloud_signin_google))
                 }
             } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = onSyncNow,
                         enabled = !sync.isSyncing && state.entitlement.isPro,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(if (state.entitlement.isPro) "Sync Bids Now" else "Pro Required")
+                        Text(
+                            stringResource(
+                                if (state.entitlement.isPro) R.string.cloud_sync_now else R.string.cloud_pro_required,
+                            ),
+                        )
                     }
-                    OutlinedButton(
-                        onClick = onSignOut,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text("Sign Out")
+                    OutlinedButton(onClick = onSignOut, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.cloud_sign_out))
                     }
                 }
             }
@@ -521,9 +469,9 @@ private fun ThemePreferencesCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Material You Dynamic Color", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.theme_dynamic_title), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    text = "Off by default to keep Swiss Utility teal/amber ledger contrast.",
+                    text = stringResource(R.string.theme_dynamic_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

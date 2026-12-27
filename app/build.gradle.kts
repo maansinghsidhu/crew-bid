@@ -101,6 +101,12 @@ android {
         includeInBundle = false
     }
 
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -118,6 +124,13 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
     arg("room.incremental", "true")
     arg("room.generateKotlin", "true")
+}
+
+// Prevent concurrent Room schema export race when assembleRelease + assembleDebug run together
+tasks.configureEach {
+    if (name == "kspReleaseKotlin") {
+        mustRunAfter("kspDebugKotlin")
+    }
 }
 
 dependencies {

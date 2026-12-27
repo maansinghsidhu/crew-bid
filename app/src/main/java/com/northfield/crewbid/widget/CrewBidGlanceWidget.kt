@@ -19,6 +19,7 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
+import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -31,21 +32,19 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.northfield.crewbid.MainActivity
+import com.northfield.crewbid.R
 import com.northfield.crewbid.data.local.UserPreferencesRepository
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
-import java.util.Locale
 
-private val WidgetSurface = ColorProvider(Color(0xFFFFFFFF))
-private val WidgetPrimaryText = ColorProvider(Color(0xFF0F172A))
-private val WidgetMutedText = ColorProvider(Color(0xFF475569))
-private val WidgetAccent = ColorProvider(Color(0xFF0F766E))
-private val WidgetAmber = ColorProvider(Color(0xFFB45309))
-private val WidgetButtonBg = ColorProvider(Color(0xFF0F766E))
-private val WidgetButtonFg = ColorProvider(Color(0xFFFFFFFF))
-private val WidgetSecondaryBg = ColorProvider(Color(0xFFE2E8F0))
+private val WidgetSurfaceColor = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF1E293B))
+private val WidgetPrimaryTextColor = ColorProvider(day = Color(0xFF0F172A), night = Color(0xFFF8FAFC))
+private val WidgetMutedTextColor = ColorProvider(day = Color(0xFF475569), night = Color(0xFFCBD5E1))
+private val WidgetAccentColor = ColorProvider(day = Color(0xFF0F766E), night = Color(0xFF2DD4BF))
+private val WidgetAmberColor = ColorProvider(day = Color(0xFFB45309), night = Color(0xFFFBBF24))
+private val WidgetButtonBgColor = ColorProvider(day = Color(0xFF0F766E), night = Color(0xFF2DD4BF))
+private val WidgetButtonFgColor = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF042F2E))
+private val WidgetSecondaryBgColor = ColorProvider(day = Color(0xFFE2E8F0), night = Color(0xFF334155))
 
 class CrewBidGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(
@@ -73,6 +72,67 @@ private fun WidgetContent(
     avgMarginPercent: Double,
     bidCount: Int,
 ) {
+    Column(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .background(WidgetSurfaceColor)
+            .cornerRadius(16.dp)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WidgetHeaderRow(context = context, bidCount = bidCount)
+        Spacer(modifier = GlanceModifier.height(6.dp))
+        Text(
+            text = context.getString(R.string.widget_monthly_fmt, monthlyPipeline),
+            style = TextStyle(
+                color = WidgetPrimaryTextColor,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+        )
+        Text(
+            text = context.getString(R.string.widget_avg_margin, avgMarginPercent),
+            style = TextStyle(
+                color = WidgetAmberColor,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+            ),
+        )
+        Spacer(modifier = GlanceModifier.height(10.dp))
+        WidgetActionsRow(context = context)
+    }
+}
+
+@Composable
+private fun WidgetHeaderRow(
+    context: Context,
+    bidCount: Int,
+) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = context.getString(R.string.widget_header_pipeline),
+            style = TextStyle(
+                color = WidgetAccentColor,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+        )
+        Spacer(modifier = GlanceModifier.defaultWeight())
+        Text(
+            text = context.getString(R.string.widget_active_count, bidCount),
+            style = TextStyle(
+                color = WidgetMutedTextColor,
+                fontSize = 11.sp,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun WidgetActionsRow(context: Context) {
     val walkthroughIntent = Intent(context, MainActivity::class.java).apply {
         action = Intent.ACTION_VIEW
         data = Uri.parse("crewbid://new-walkthrough")
@@ -81,90 +141,25 @@ private fun WidgetContent(
     val openAppIntent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
-
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(WidgetSurface)
-            .cornerRadius(16.dp)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "CREWBID PIPELINE",
-                style = TextStyle(
-                    color = WidgetAccent,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-            )
-            Spacer(modifier = GlanceModifier.defaultWeight())
-            Text(
-                text = "$bidCount active",
-                style = TextStyle(
-                    color = WidgetMutedText,
-                    fontSize = 11.sp,
-                ),
-            )
-        }
-
-        Spacer(modifier = GlanceModifier.height(6.dp))
-
-        Text(
-            text = String.format(Locale.US, "$%,.0f / mo", monthlyPipeline),
-            style = TextStyle(
-                color = WidgetPrimaryText,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-            ),
-        )
-
-        Text(
-            text = String.format(Locale.US, "Avg Gross Margin: %.1f%%", avgMarginPercent),
-            style = TextStyle(
-                color = WidgetAmber,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-            ),
-        )
-
-        Spacer(modifier = GlanceModifier.height(10.dp))
-
-        WidgetActionButtons(
-            walkthroughIntent = walkthroughIntent,
-            openAppIntent = openAppIntent,
-        )
-    }
-}
-
-@Composable
-private fun WidgetActionButtons(
-    walkthroughIntent: Intent,
-    openAppIntent: Intent,
-) {
     Row(
         modifier = GlanceModifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Button(
-            text = "+ New Walkthrough",
+            text = context.getString(R.string.widget_new_walkthrough),
             onClick = actionStartActivity(walkthroughIntent),
             colors = ButtonDefaults.buttonColors(
-                backgroundColor = WidgetButtonBg,
-                contentColor = WidgetButtonFg,
+                backgroundColor = WidgetButtonBgColor,
+                contentColor = WidgetButtonFgColor,
             ),
         )
         Spacer(modifier = GlanceModifier.width(8.dp))
         Button(
-            text = "Ledger",
+            text = context.getString(R.string.widget_ledger_button),
             onClick = actionStartActivity(openAppIntent),
             colors = ButtonDefaults.buttonColors(
-                backgroundColor = WidgetSecondaryBg,
-                contentColor = WidgetPrimaryText,
+                backgroundColor = WidgetSecondaryBgColor,
+                contentColor = WidgetPrimaryTextColor,
             ),
         )
     }
@@ -178,9 +173,7 @@ object CrewBidWidgetUpdater {
     fun requestUpdate(context: Context) {
         runCatching {
             runBlocking {
-                withTimeoutOrNull(1_500L) {
-                    CrewBidGlanceWidget().updateAll(context.applicationContext)
-                }
+                CrewBidGlanceWidget().updateAll(context.applicationContext)
             }
         }
     }

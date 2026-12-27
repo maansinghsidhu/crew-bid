@@ -33,9 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import com.northfield.crewbid.R
 import com.northfield.crewbid.ui.theme.TabularCompactStyle
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
@@ -55,10 +57,7 @@ fun ProposalExportSheet(
     onOpenProUpgrade: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -69,16 +68,12 @@ fun ProposalExportSheet(
                 .semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Text(stringResource(R.string.export_sheet_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                text = "Export Scope & Proposals",
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-                text = "Active building: $buildingName",
+                text = stringResource(R.string.export_active_building_fmt, buildingName),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = MaterialTheme.shapes.medium,
@@ -92,53 +87,29 @@ fun ProposalExportSheet(
                         .testTag("csv_preview_text"),
                 )
             }
-
-            ExportPrimaryActions(
+            PlainAndCsvActions(
                 onCopyPlainText = onCopyPlainText,
                 onSharePlainText = onSharePlainText,
                 onSaveCsv = onSaveCsv,
                 onShareCsv = onShareCsv,
             )
-
             HorizontalDivider()
-
-            ProPdfProposalCard(
+            PdfProposalCard(
                 isPro = isPro,
                 onGeneratePdfProposal = onGeneratePdfProposal,
                 onOpenProUpgrade = onOpenProUpgrade,
             )
-
             HorizontalDivider()
-            Text("JSON Portfolio Backup", style = MaterialTheme.typography.titleSmall)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedButton(
-                    onClick = onExportJsonBackup,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("export_json_button"),
-                ) {
-                    Icon(Icons.Default.Download, contentDescription = null)
-                    Text(" Export JSON", modifier = Modifier.padding(start = 6.dp))
-                }
-                OutlinedButton(
-                    onClick = onImportJsonBackup,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("import_json_button"),
-                ) {
-                    Icon(Icons.Default.UploadFile, contentDescription = null)
-                    Text(" Import JSON", modifier = Modifier.padding(start = 6.dp))
-                }
-            }
+            JsonBackupRow(
+                onExportJsonBackup = onExportJsonBackup,
+                onImportJsonBackup = onImportJsonBackup,
+            )
         }
     }
 }
 
 @Composable
-private fun ExportPrimaryActions(
+private fun PlainAndCsvActions(
     onCopyPlainText: () -> Unit,
     onSharePlainText: () -> Unit,
     onSaveCsv: () -> Unit,
@@ -155,7 +126,7 @@ private fun ExportPrimaryActions(
                 .testTag("copy_scope_text_button"),
         ) {
             Icon(Icons.Default.ContentCopy, contentDescription = null)
-            Text(" Copy Text", modifier = Modifier.padding(start = 6.dp))
+            Text(stringResource(R.string.export_copy_text), modifier = Modifier.padding(start = 6.dp))
         }
         OutlinedButton(
             onClick = onSharePlainText,
@@ -164,10 +135,9 @@ private fun ExportPrimaryActions(
                 .testTag("share_scope_text_button"),
         ) {
             Icon(Icons.Default.Share, contentDescription = null)
-            Text(" Share Text", modifier = Modifier.padding(start = 6.dp))
+            Text(stringResource(R.string.export_share_text), modifier = Modifier.padding(start = 6.dp))
         }
     }
-
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -179,7 +149,7 @@ private fun ExportPrimaryActions(
                 .testTag("save_csv_button"),
         ) {
             Icon(Icons.Default.Download, contentDescription = null)
-            Text(" Save CSV", modifier = Modifier.padding(start = 6.dp))
+            Text(stringResource(R.string.export_save_csv), modifier = Modifier.padding(start = 6.dp))
         }
         OutlinedButton(
             onClick = onShareCsv,
@@ -188,13 +158,13 @@ private fun ExportPrimaryActions(
                 .testTag("share_csv_button"),
         ) {
             Icon(Icons.Default.Description, contentDescription = null)
-            Text(" Share CSV", modifier = Modifier.padding(start = 6.dp))
+            Text(stringResource(R.string.export_share_csv), modifier = Modifier.padding(start = 6.dp))
         }
     }
 }
 
 @Composable
-private fun ProPdfProposalCard(
+private fun PdfProposalCard(
     isPro: Boolean,
     onGeneratePdfProposal: () -> Unit,
     onOpenProUpgrade: () -> Unit,
@@ -221,23 +191,50 @@ private fun ProPdfProposalCard(
                     imageVector = if (isPro) Icons.Default.PictureAsPdf else Icons.Default.Lock,
                     contentDescription = null,
                 )
-                Text(
-                    text = "Branded Commercial Proposal PDF",
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                Text(stringResource(R.string.export_pdf_title), style = MaterialTheme.typography.titleMedium)
             }
-            Text(
-                text = "Generates a client-ready ISSA frequency matrix & signature proposal PDF.",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(stringResource(R.string.export_pdf_subtitle), style = MaterialTheme.typography.bodySmall)
             Button(
                 onClick = if (isPro) onGeneratePdfProposal else onOpenProUpgrade,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("export_pdf_button"),
             ) {
-                Text(if (isPro) "Generate & Share Proposal PDF" else "Unlock PDF Proposals with Pro")
+                Text(
+                    stringResource(if (isPro) R.string.export_pdf_generate else R.string.export_pdf_unlock),
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun JsonBackupRow(
+    onExportJsonBackup: () -> Unit,
+    onImportJsonBackup: () -> Unit,
+) {
+    Text(stringResource(R.string.export_json_title), style = MaterialTheme.typography.titleSmall)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedButton(
+            onClick = onExportJsonBackup,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("export_json_button"),
+        ) {
+            Icon(Icons.Default.Download, contentDescription = null)
+            Text(stringResource(R.string.export_json_out), modifier = Modifier.padding(start = 6.dp))
+        }
+        OutlinedButton(
+            onClick = onImportJsonBackup,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("import_json_button"),
+        ) {
+            Icon(Icons.Default.UploadFile, contentDescription = null)
+            Text(stringResource(R.string.export_json_in), modifier = Modifier.padding(start = 6.dp))
         }
     }
 }

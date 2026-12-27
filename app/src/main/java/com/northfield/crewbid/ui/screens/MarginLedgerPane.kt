@@ -30,15 +30,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.northfield.crewbid.R
 import com.northfield.crewbid.domain.BidLedgerResult
 import com.northfield.crewbid.domain.BuildingBid
+import com.northfield.crewbid.domain.ShiftAssignment
 import com.northfield.crewbid.ui.components.MarginWaterfallCanvas
 import com.northfield.crewbid.ui.theme.TabularCompactStyle
 import com.northfield.crewbid.ui.theme.TabularMetricStyle
-import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MarginLedgerPane(
     bid: BuildingBid?,
@@ -51,7 +52,6 @@ fun MarginLedgerPane(
     modifier: Modifier = Modifier,
 ) {
     if (bid == null) return
-
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -59,17 +59,8 @@ fun MarginLedgerPane(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item(key = "waterfall_card") {
-            WaterfallSummaryCard(ledger = ledger)
-        }
-
-        item(key = "rate_sliders") {
-            RateDriversCard(
-                bid = bid,
-                onUpdateFinancials = onUpdateFinancials,
-            )
-        }
-
+        item(key = "waterfall_card") { WaterfallSummaryCard(ledger = ledger) }
+        item(key = "rate_sliders") { RateDriversCard(bid = bid, onUpdateFinancials = onUpdateFinancials) }
         item(key = "crew_shifts") {
             MultiShiftCrewCard(
                 bid = bid,
@@ -80,10 +71,7 @@ fun MarginLedgerPane(
                 onOpenProUpgrade = onOpenProUpgrade,
             )
         }
-
-        item(key = "ledger_spacer") {
-            Spacer(modifier = Modifier.height(72.dp))
-        }
+        item(key = "ledger_spacer") { Spacer(modifier = Modifier.height(72.dp)) }
     }
 }
 
@@ -95,62 +83,59 @@ private fun WaterfallSummaryCard(ledger: BidLedgerResult) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("MONTHLY CONTRACT BID", style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.ledger_monthly_bid_title), style = MaterialTheme.typography.labelSmall)
                     Text(
-                        text = String.format(Locale.US, "$%,.2f / mo", ledger.monthlyContractPrice),
+                        text = stringResource(R.string.ledger_monthly_contract_fmt, ledger.monthlyContractPrice),
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.testTag("ledger_contract_price"),
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("GROSS MARGIN", style = MaterialTheme.typography.labelSmall)
                     Text(
-                        text = String.format(Locale.US, "%.1f%%", ledger.actualMarginPercent),
+                        stringResource(R.string.ledger_gross_margin_title),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Text(
+                        text = stringResource(R.string.strip_pct_fmt, ledger.actualMarginPercent),
                         style = TabularMetricStyle,
                         color = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.testTag("ledger_margin_percent"),
                     )
                 }
             }
-
             MarginWaterfallCanvas(ledger = ledger, compact = false)
-
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 MetricTile(
-                    label = "Monthly Hours",
-                    value = String.format(Locale.US, "%.1f hrs", ledger.monthlyLaborHours),
+                    label = stringResource(R.string.ledger_monthly_hours),
+                    value = stringResource(R.string.ledger_hrs_fmt, ledger.monthlyLaborHours),
                     modifier = Modifier.fillMaxWidth(0.46f),
                 )
                 MetricTile(
-                    label = "Crew / Service Night",
-                    value = String.format(Locale.US, "%.2f hrs", ledger.crewHoursPerVisitNight),
+                    label = stringResource(R.string.ledger_crew_per_night),
+                    value = stringResource(R.string.strip_crew_hrs_fmt, ledger.crewHoursPerVisitNight),
                     modifier = Modifier.fillMaxWidth(0.46f),
                 )
                 MetricTile(
-                    label = "Effective Bill Rate",
-                    value = String.format(Locale.US, "$%.2f / hr", ledger.effectiveHourlyBillRate),
+                    label = stringResource(R.string.ledger_effective_rate),
+                    value = stringResource(R.string.ledger_rate_hr_fmt, ledger.effectiveHourlyBillRate),
                     modifier = Modifier.fillMaxWidth(0.46f),
                 )
                 MetricTile(
-                    label = "Price / Cleanable Sq Ft",
-                    value = String.format(Locale.US, "$%.3f / sf", ledger.pricePerSqFt),
+                    label = stringResource(R.string.ledger_price_per_sqft),
+                    value = stringResource(R.string.ledger_price_sf_fmt, ledger.pricePerSqFt),
                     modifier = Modifier.fillMaxWidth(0.46f),
                 )
             }
@@ -170,11 +155,7 @@ private fun MetricTile(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            text = value,
-            style = TabularMetricStyle,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Text(text = value, style = TabularMetricStyle, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -188,39 +169,35 @@ private fun RateDriversCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text("Cost & Margin Drivers", style = MaterialTheme.typography.titleMedium)
-
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.cost_margin_drivers_title), style = MaterialTheme.typography.titleMedium)
             SliderControlRow(
-                label = "Crew Hourly Wage",
-                formattedValue = String.format(Locale.US, "$%.2f / hr", bid.hourlyWage),
+                label = stringResource(R.string.slider_crew_wage),
+                formattedValue = stringResource(R.string.ledger_rate_hr_fmt, bid.hourlyWage),
                 value = bid.hourlyWage.toFloat(),
                 range = 10f..45f,
                 tag = "slider_wage",
                 onValueChange = { onUpdateFinancials(it.toDouble(), null, null, null) },
             )
             SliderControlRow(
-                label = "Payroll Tax & WC Burden",
-                formattedValue = String.format(Locale.US, "%.1f%%", bid.payrollBurdenPercent),
+                label = stringResource(R.string.slider_payroll_burden),
+                formattedValue = stringResource(R.string.strip_pct_fmt, bid.payrollBurdenPercent),
                 value = bid.payrollBurdenPercent.toFloat(),
                 range = 0f..45f,
                 tag = "slider_burden",
                 onValueChange = { onUpdateFinancials(null, it.toDouble(), null, null) },
             )
             SliderControlRow(
-                label = "Chemical & Consumables",
-                formattedValue = String.format(Locale.US, "%.1f%%", bid.supplyPercent),
+                label = stringResource(R.string.slider_chemical_supply),
+                formattedValue = stringResource(R.string.strip_pct_fmt, bid.supplyPercent),
                 value = bid.supplyPercent.toFloat(),
                 range = 0f..20f,
                 tag = "slider_supply",
                 onValueChange = { onUpdateFinancials(null, null, it.toDouble(), null) },
             )
             SliderControlRow(
-                label = "Target Gross Margin",
-                formattedValue = String.format(Locale.US, "%.1f%%", bid.targetGrossMarginPercent),
+                label = stringResource(R.string.slider_target_margin),
+                formattedValue = stringResource(R.string.strip_pct_fmt, bid.targetGrossMarginPercent),
                 value = bid.targetGrossMarginPercent.toFloat(),
                 range = 10f..65f,
                 tag = "slider_margin",
@@ -240,16 +217,9 @@ private fun SliderControlRow(
     onValueChange: (Float) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(text = label, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                text = formattedValue,
-                style = TabularCompactStyle,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Text(text = formattedValue, style = TabularCompactStyle, color = MaterialTheme.colorScheme.primary)
         }
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
@@ -274,21 +244,17 @@ private fun MultiShiftCrewCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Multi-Shift Crew Planner", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.multi_shift_title), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = String.format(
-                            Locale.US,
-                            "%d cleaners · %.2f hrs per cleaner / night",
+                        text = stringResource(
+                            R.string.multi_shift_summary_fmt,
                             ledger.totalShiftHeadcount,
                             ledger.hoursPerWorkerPerNight,
                         ),
@@ -299,50 +265,45 @@ private fun MultiShiftCrewCard(
                 if (!isPro) {
                     Icon(
                         imageVector = Icons.Default.Lock,
-                        contentDescription = "Pro feature",
+                        contentDescription = stringResource(R.string.pro_feature_cd),
                         tint = MaterialTheme.colorScheme.secondary,
                     )
                 }
             }
-
             bid.shifts.forEach { shift ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("${shift.label} (${shift.shiftStartTime})", style = MaterialTheme.typography.bodyMedium)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = { onAdjustShiftHeadcount(shift.id, -1) },
-                            enabled = shift.headcount > 1,
-                        ) {
-                            Icon(Icons.Default.Remove, contentDescription = "Decrease crew")
-                        }
-                        Text(
-                            text = "${shift.headcount}x",
-                            style = TabularCompactStyle,
-                        )
-                        IconButton(
-                            onClick = { onAdjustShiftHeadcount(shift.id, 1) },
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = "Increase crew")
-                        }
-                    }
-                }
+                ShiftCounterRow(shift = shift, onAdjust = { delta -> onAdjustShiftHeadcount(shift.id, delta) })
             }
-
             OutlinedButton(
-                onClick = {
-                    if (isPro) {
-                        onAddShift("Day Porter")
-                    } else {
-                        onOpenProUpgrade()
-                    }
-                },
+                onClick = { if (isPro) onAddShift("Day Porter") else onOpenProUpgrade() },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (isPro) "+ Add Day Porter / Weekend Shift" else "Unlock Multi-Shift Planner with Pro")
+                Text(stringResource(if (isPro) R.string.add_shift_button else R.string.unlock_shift_button))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShiftCounterRow(
+    shift: ShiftAssignment,
+    onAdjust: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.shift_row_fmt, shift.label, shift.shiftStartTime),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onAdjust(-1) }, enabled = shift.headcount > 1) {
+                Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.decrease_crew_cd))
+            }
+            Text(text = stringResource(R.string.shift_headcount_fmt, shift.headcount), style = TabularCompactStyle)
+            IconButton(onClick = { onAdjust(1) }) {
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.increase_crew_cd))
             }
         }
     }

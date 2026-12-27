@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -40,10 +38,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.northfield.crewbid.R
 import com.northfield.crewbid.domain.FixtureCounts
 import com.northfield.crewbid.domain.FloorType
 import com.northfield.crewbid.domain.RoomPreset
@@ -51,100 +51,7 @@ import com.northfield.crewbid.domain.RoomSpec
 import com.northfield.crewbid.ui.theme.TabularCompactStyle
 import java.util.UUID
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
-@Composable
-fun RoomEditorSheet(
-    initialRoom: RoomSpec?,
-    bidId: String,
-    onDismiss: () -> Unit,
-    onSave: (RoomSpec) -> Unit,
-    onDelete: ((String) -> Unit)? = null,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
-        RoomEditorSheetBody(
-            initialRoom = initialRoom,
-            bidId = bidId,
-            onDismiss = onDismiss,
-            onSave = onSave,
-            onDelete = onDelete,
-        )
-    }
-}
-
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-private fun RoomEditorSheetBody(
-    initialRoom: RoomSpec?,
-    bidId: String,
-    onDismiss: () -> Unit,
-    onSave: (RoomSpec) -> Unit,
-    onDelete: ((String) -> Unit)?,
-) {
-    var form by remember(initialRoom?.id) {
-        mutableStateOf(RoomFormState.from(initialRoom))
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .navigationBarsPadding()
-            .imePadding()
-            .semantics { testTagsAsResourceId = true },
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            RoomSheetHeader(
-                isNew = initialRoom == null,
-                onDelete = if (initialRoom != null && onDelete != null) {
-                    { onDelete(initialRoom.id) }
-                } else {
-                    null
-                },
-            )
-            if (initialRoom == null) {
-                RoomPresetChips(
-                    selectedPreset = form.preset,
-                    onSelectPreset = { item -> form = RoomFormState.fromPreset(item) },
-                )
-            }
-            RoomIdentityFields(
-                zoneName = form.zoneName,
-                name = form.name,
-                sqFtText = form.sqFtText,
-                onZoneChange = { form = form.copy(zoneName = it) },
-                onNameChange = { form = form.copy(name = it) },
-                onSqFtChange = { input -> form = form.copy(sqFtText = input.filter { it.isDigit() }.take(6)) },
-            )
-            FloorAndFrequencySection(
-                floorType = form.floorType,
-                frequency = form.frequency,
-                onSelectFloor = { form = form.copy(floorType = it) },
-                onSelectFrequency = { form = form.copy(frequency = it) },
-            )
-            HorizontalDivider()
-            RoomFixturesAndTasksSection(
-                form = form,
-                onFormChange = { form = it },
-            )
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        RoomSheetActions(
-            onDismiss = onDismiss,
-            onSaveClick = { onSave(form.toRoomSpec(initialRoom, bidId)) },
-        )
-    }
-}
-
-private data class RoomFormState(
+private data class RoomDraft(
     val preset: RoomPreset,
     val name: String,
     val zoneName: String,
@@ -158,6 +65,20 @@ private data class RoomFormState(
     val frequency: Int,
     val tasksText: String,
 ) {
+    fun applyPreset(item: RoomPreset): RoomDraft = copy(
+        preset = item,
+        name = item.displayName,
+        floorType = item.defaultFloorType,
+        sqFtText = item.defaultSqFt.toString(),
+        toilets = item.defaultFixtures.toilets,
+        urinals = item.defaultFixtures.urinals,
+        sinks = item.defaultFixtures.sinks,
+        desks = item.defaultFixtures.desks,
+        glassDoors = item.defaultFixtures.glassDoors,
+        frequency = item.defaultFrequency,
+        tasksText = item.defaultTasks.joinToString("\n"),
+    )
+
     fun toRoomSpec(
         initialRoom: RoomSpec?,
         bidId: String,
@@ -179,65 +100,111 @@ private data class RoomFormState(
     }
 
     companion object {
-        fun from(initialRoom: RoomSpec?): RoomFormState {
-            val preset = initialRoom?.preset ?: RoomPreset.OFFICE_SUITE
-            return RoomFormState(
-                preset = preset,
-                name = initialRoom?.name ?: preset.displayName,
+        fun fromRoom(initialRoom: RoomSpec?): RoomDraft {
+            val basePreset = initialRoom?.preset ?: RoomPreset.OFFICE_SUITE
+            val fx = initialRoom?.fixtures ?: basePreset.defaultFixtures
+            return RoomDraft(
+                preset = basePreset,
+                name = initialRoom?.name ?: basePreset.displayName,
                 zoneName = initialRoom?.zoneName ?: "Floor 1",
-                floorType = initialRoom?.floorType ?: preset.defaultFloorType,
-                sqFtText = (initialRoom?.cleanableSqFt ?: preset.defaultSqFt).toString(),
-                toilets = initialRoom?.fixtures?.toilets ?: preset.defaultFixtures.toilets,
-                urinals = initialRoom?.fixtures?.urinals ?: preset.defaultFixtures.urinals,
-                sinks = initialRoom?.fixtures?.sinks ?: preset.defaultFixtures.sinks,
-                desks = initialRoom?.fixtures?.desks ?: preset.defaultFixtures.desks,
-                glassDoors = initialRoom?.fixtures?.glassDoors ?: preset.defaultFixtures.glassDoors,
-                frequency = initialRoom?.frequencyPerWeek ?: preset.defaultFrequency,
-                tasksText = (initialRoom?.tasks ?: preset.defaultTasks).joinToString("\n"),
+                floorType = initialRoom?.floorType ?: basePreset.defaultFloorType,
+                sqFtText = (initialRoom?.cleanableSqFt ?: basePreset.defaultSqFt).toString(),
+                toilets = fx.toilets,
+                urinals = fx.urinals,
+                sinks = fx.sinks,
+                desks = fx.desks,
+                glassDoors = fx.glassDoors,
+                frequency = initialRoom?.frequencyPerWeek ?: basePreset.defaultFrequency,
+                tasksText = (initialRoom?.tasks ?: basePreset.defaultTasks).joinToString("\n"),
             )
         }
+    }
+}
 
-        fun fromPreset(item: RoomPreset): RoomFormState = RoomFormState(
-            preset = item,
-            name = item.displayName,
-            zoneName = "Floor 1",
-            floorType = item.defaultFloorType,
-            sqFtText = item.defaultSqFt.toString(),
-            toilets = item.defaultFixtures.toilets,
-            urinals = item.defaultFixtures.urinals,
-            sinks = item.defaultFixtures.sinks,
-            desks = item.defaultFixtures.desks,
-            glassDoors = item.defaultFixtures.glassDoors,
-            frequency = item.defaultFrequency,
-            tasksText = item.defaultTasks.joinToString("\n"),
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RoomEditorSheet(
+    initialRoom: RoomSpec?,
+    bidId: String,
+    onDismiss: () -> Unit,
+    onSave: (RoomSpec) -> Unit,
+    onDelete: ((String) -> Unit)? = null,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var draft by remember { mutableStateOf(RoomDraft.fromRoom(initialRoom)) }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        RoomEditorContent(
+            isNew = initialRoom == null,
+            draft = draft,
+            onDraftChange = { draft = it },
+            onDelete = initialRoom?.let { room -> onDelete?.let { { it(room.id) } } },
+            onDismiss = onDismiss,
+            onConfirm = { onSave(draft.toRoomSpec(initialRoom, bidId)) },
         )
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun RoomFixturesAndTasksSection(
-    form: RoomFormState,
-    onFormChange: (RoomFormState) -> Unit,
+private fun RoomEditorContent(
+    isNew: Boolean,
+    draft: RoomDraft,
+    onDraftChange: (RoomDraft) -> Unit,
+    onDelete: (() -> Unit)?,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
 ) {
-    Text("Fixture Density (ISSA 612 Multipliers)", style = MaterialTheme.typography.titleSmall)
-    FixtureStepperRow("Toilets", form.toilets, "toilets") { onFormChange(form.copy(toilets = it)) }
-    FixtureStepperRow("Urinals", form.urinals, "urinals") { onFormChange(form.copy(urinals = it)) }
-    FixtureStepperRow("Sinks", form.sinks, "sinks") { onFormChange(form.copy(sinks = it)) }
-    FixtureStepperRow("Desks / Workstations", form.desks, "desks") { onFormChange(form.copy(desks = it)) }
-    FixtureStepperRow("Glass Doors / Partitions", form.glassDoors, "glass") { onFormChange(form.copy(glassDoors = it)) }
-
-    OutlinedTextField(
-        value = form.tasksText,
-        onValueChange = { onFormChange(form.copy(tasksText = it)) },
-        label = { Text("Nightly / Weekly Tasks (1 per line)") },
-        minLines = 2,
-        maxLines = 4,
-        modifier = Modifier.fillMaxWidth(),
-    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .navigationBarsPadding()
+            .imePadding()
+            .semantics { testTagsAsResourceId = true },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RoomEditorHeader(isNew = isNew, onDelete = onDelete)
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (isNew) {
+                RoomPresetChips(selected = draft.preset) { onDraftChange(draft.applyPreset(it)) }
+            }
+            RoomTextInputs(
+                zoneName = draft.zoneName,
+                onZoneChange = { onDraftChange(draft.copy(zoneName = it)) },
+                name = draft.name,
+                onNameChange = { onDraftChange(draft.copy(name = it)) },
+                sqFtText = draft.sqFtText,
+                onSqFtChange = { input -> onDraftChange(draft.copy(sqFtText = input.filter { it.isDigit() }.take(6))) },
+            )
+            RoomSurfaceAndFrequency(
+                floorType = draft.floorType,
+                onFloorSelect = { onDraftChange(draft.copy(floorType = it)) },
+                frequency = draft.frequency,
+                onFrequencySelect = { onDraftChange(draft.copy(frequency = it)) },
+            )
+            HorizontalDivider()
+            RoomFixtureSection(draft = draft, onDraftChange = onDraftChange)
+            OutlinedTextField(
+                value = draft.tasksText,
+                onValueChange = { onDraftChange(draft.copy(tasksText = it)) },
+                label = { Text(stringResource(R.string.editor_tasks_label)) },
+                minLines = 2,
+                maxLines = 4,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        RoomEditorFooter(onDismiss = onDismiss, onConfirm = onConfirm)
+    }
 }
 
 @Composable
-private fun RoomSheetHeader(
+private fun RoomEditorHeader(
     isNew: Boolean,
     onDelete: (() -> Unit)?,
 ) {
@@ -247,17 +214,14 @@ private fun RoomSheetHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = if (isNew) "Add Room to Walkthrough" else "Edit Room Specs",
+            text = stringResource(if (isNew) R.string.editor_add_room_title else R.string.editor_edit_room_title),
             style = MaterialTheme.typography.titleLarge,
         )
         if (onDelete != null) {
-            IconButton(
-                onClick = onDelete,
-                modifier = Modifier.testTag("delete_room_button"),
-            ) {
+            IconButton(onClick = onDelete, modifier = Modifier.testTag("delete_room_button")) {
                 Icon(
                     imageVector = Icons.Default.DeleteOutline,
-                    contentDescription = "Delete room",
+                    contentDescription = stringResource(R.string.editor_delete_room_cd),
                     tint = MaterialTheme.colorScheme.error,
                 )
             }
@@ -268,18 +232,18 @@ private fun RoomSheetHeader(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RoomPresetChips(
-    selectedPreset: RoomPreset,
-    onSelectPreset: (RoomPreset) -> Unit,
+    selected: RoomPreset,
+    onSelect: (RoomPreset) -> Unit,
 ) {
-    Text("Room Preset", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.editor_room_preset), style = MaterialTheme.typography.titleSmall)
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         RoomPreset.entries.forEach { item ->
             FilterChip(
-                selected = selectedPreset == item,
-                onClick = { onSelectPreset(item) },
+                selected = selected == item,
+                onClick = { onSelect(item) },
                 label = { Text(item.displayName) },
                 modifier = Modifier.testTag("preset_${item.name.lowercase()}"),
             )
@@ -288,12 +252,12 @@ private fun RoomPresetChips(
 }
 
 @Composable
-private fun RoomIdentityFields(
+private fun RoomTextInputs(
     zoneName: String,
-    name: String,
-    sqFtText: String,
     onZoneChange: (String) -> Unit,
+    name: String,
     onNameChange: (String) -> Unit,
+    sqFtText: String,
     onSqFtChange: (String) -> Unit,
 ) {
     Row(
@@ -303,7 +267,7 @@ private fun RoomIdentityFields(
         OutlinedTextField(
             value = zoneName,
             onValueChange = onZoneChange,
-            label = { Text("Zone / Floor") },
+            label = { Text(stringResource(R.string.editor_zone_label)) },
             singleLine = true,
             modifier = Modifier
                 .weight(0.4f)
@@ -312,18 +276,17 @@ private fun RoomIdentityFields(
         OutlinedTextField(
             value = name,
             onValueChange = onNameChange,
-            label = { Text("Room Name") },
+            label = { Text(stringResource(R.string.editor_room_name_label)) },
             singleLine = true,
             modifier = Modifier
                 .weight(0.6f)
                 .testTag("room_name_input"),
         )
     }
-
     OutlinedTextField(
         value = sqFtText,
         onValueChange = onSqFtChange,
-        label = { Text("Cleanable Area (sq ft)") },
+        label = { Text(stringResource(R.string.editor_sqft_label)) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         singleLine = true,
         modifier = Modifier
@@ -334,13 +297,13 @@ private fun RoomIdentityFields(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FloorAndFrequencySection(
+private fun RoomSurfaceAndFrequency(
     floorType: FloorType,
+    onFloorSelect: (FloorType) -> Unit,
     frequency: Int,
-    onSelectFloor: (FloorType) -> Unit,
-    onSelectFrequency: (Int) -> Unit,
+    onFrequencySelect: (Int) -> Unit,
 ) {
-    Text("Floor Surface", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.editor_floor_surface), style = MaterialTheme.typography.titleSmall)
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -348,22 +311,19 @@ private fun FloorAndFrequencySection(
         FloorType.entries.forEach { floor ->
             FilterChip(
                 selected = floorType == floor,
-                onClick = { onSelectFloor(floor) },
+                onClick = { onFloorSelect(floor) },
                 label = { Text(floor.shortCode) },
                 modifier = Modifier.testTag("floor_${floor.name.lowercase()}"),
             )
         }
     }
-
-    Text("Service Frequency (Days / Week)", style = MaterialTheme.typography.titleSmall)
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    Text(stringResource(R.string.editor_frequency_label), style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (day in 1..7) {
             FilterChip(
                 selected = frequency == day,
-                onClick = { onSelectFrequency(day) },
-                label = { Text("${day}x") },
+                onClick = { onFrequencySelect(day) },
+                label = { Text(stringResource(R.string.editor_freq_chip_fmt, day)) },
                 modifier = Modifier.testTag("freq_${day}x"),
             )
         }
@@ -371,9 +331,32 @@ private fun FloorAndFrequencySection(
 }
 
 @Composable
-private fun RoomSheetActions(
+private fun RoomFixtureSection(
+    draft: RoomDraft,
+    onDraftChange: (RoomDraft) -> Unit,
+) {
+    Text(stringResource(R.string.editor_fixture_density), style = MaterialTheme.typography.titleSmall)
+    FixtureStepperRow(stringResource(R.string.editor_toilet_label), draft.toilets, "toilets") {
+        onDraftChange(draft.copy(toilets = it))
+    }
+    FixtureStepperRow(stringResource(R.string.editor_urinal_label), draft.urinals, "urinals") {
+        onDraftChange(draft.copy(urinals = it))
+    }
+    FixtureStepperRow(stringResource(R.string.editor_sink_label), draft.sinks, "sinks") {
+        onDraftChange(draft.copy(sinks = it))
+    }
+    FixtureStepperRow(stringResource(R.string.editor_desk_label), draft.desks, "desks") {
+        onDraftChange(draft.copy(desks = it))
+    }
+    FixtureStepperRow(stringResource(R.string.editor_glass_label), draft.glassDoors, "glass") {
+        onDraftChange(draft.copy(glassDoors = it))
+    }
+}
+
+@Composable
+private fun RoomEditorFooter(
     onDismiss: () -> Unit,
-    onSaveClick: () -> Unit,
+    onConfirm: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -381,19 +364,16 @@ private fun RoomSheetActions(
             .padding(bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        OutlinedButton(
-            onClick = onDismiss,
-            modifier = Modifier.weight(1f),
-        ) {
-            Text("Cancel")
+        OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.action_cancel))
         }
         Button(
-            onClick = onSaveClick,
+            onClick = onConfirm,
             modifier = Modifier
                 .weight(1f)
                 .testTag("save_room_button"),
         ) {
-            Text("Save Room")
+            Text(stringResource(R.string.action_save_room))
         }
     }
 }
@@ -410,17 +390,13 @@ private fun FixtureStepperRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-        )
+        Text(text = label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(
                 onClick = { onValueChange((value - 1).coerceAtLeast(0)) },
                 modifier = Modifier.testTag("fixture_dec_$tagKey"),
             ) {
-                Icon(Icons.Default.Remove, contentDescription = "Decrease $label")
+                Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.decrease_cd_fmt, label))
             }
             Text(
                 text = value.toString(),
@@ -433,7 +409,7 @@ private fun FixtureStepperRow(
                 onClick = { onValueChange((value + 1).coerceAtMost(200)) },
                 modifier = Modifier.testTag("fixture_inc_$tagKey"),
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Increase $label")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.increase_cd_fmt, label))
             }
         }
     }
