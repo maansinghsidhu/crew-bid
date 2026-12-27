@@ -62,15 +62,6 @@ private fun WidgetContent(
     avgMarginPercent: Double,
     bidCount: Int,
 ) {
-    val walkthroughIntent = Intent(context, MainActivity::class.java).apply {
-        action = Intent.ACTION_VIEW
-        data = Uri.parse("crewbid://new-walkthrough")
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-    }
-    val openAppIntent = Intent(context, MainActivity::class.java).apply {
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-    }
-
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -79,30 +70,8 @@ private fun WidgetContent(
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = context.getString(R.string.widget_header_pipeline),
-                style = TextStyle(
-                    color = ColorProvider(R.color.widget_accent),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-            )
-            Spacer(modifier = GlanceModifier.defaultWeight())
-            Text(
-                text = context.getString(R.string.widget_active_count, bidCount),
-                style = TextStyle(
-                    color = ColorProvider(R.color.widget_muted_text),
-                    fontSize = 11.sp,
-                ),
-            )
-        }
-
+        WidgetHeaderRow(context = context, bidCount = bidCount)
         Spacer(modifier = GlanceModifier.height(6.dp))
-
         Text(
             text = context.getString(R.string.widget_monthly_fmt, monthlyPipeline),
             style = TextStyle(
@@ -111,7 +80,6 @@ private fun WidgetContent(
                 fontWeight = FontWeight.Bold,
             ),
         )
-
         Text(
             text = context.getString(R.string.widget_avg_margin, avgMarginPercent),
             style = TextStyle(
@@ -120,31 +88,70 @@ private fun WidgetContent(
                 fontWeight = FontWeight.Medium,
             ),
         )
-
         Spacer(modifier = GlanceModifier.height(10.dp))
+        WidgetActionsRow(context = context)
+    }
+}
 
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Button(
-                text = context.getString(R.string.widget_new_walkthrough),
-                onClick = actionStartActivity(walkthroughIntent),
-                colors = ButtonDefaults.buttonColors(
-                    backgroundColor = ColorProvider(R.color.widget_button_bg),
-                    contentColor = ColorProvider(R.color.widget_button_fg),
-                ),
-            )
-            Spacer(modifier = GlanceModifier.width(8.dp))
-            Button(
-                text = context.getString(R.string.widget_ledger_button),
-                onClick = actionStartActivity(openAppIntent),
-                colors = ButtonDefaults.buttonColors(
-                    backgroundColor = ColorProvider(R.color.widget_secondary_bg),
-                    contentColor = ColorProvider(R.color.widget_primary_text),
-                ),
-            )
-        }
+@Composable
+private fun WidgetHeaderRow(
+    context: Context,
+    bidCount: Int,
+) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = context.getString(R.string.widget_header_pipeline),
+            style = TextStyle(
+                color = ColorProvider(R.color.widget_accent),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+        )
+        Spacer(modifier = GlanceModifier.defaultWeight())
+        Text(
+            text = context.getString(R.string.widget_active_count, bidCount),
+            style = TextStyle(
+                color = ColorProvider(R.color.widget_muted_text),
+                fontSize = 11.sp,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun WidgetActionsRow(context: Context) {
+    val walkthroughIntent = Intent(context, MainActivity::class.java).apply {
+        action = Intent.ACTION_VIEW
+        data = Uri.parse("crewbid://new-walkthrough")
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    val openAppIntent = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Button(
+            text = context.getString(R.string.widget_new_walkthrough),
+            onClick = actionStartActivity(walkthroughIntent),
+            colors = ButtonDefaults.buttonColors(
+                backgroundColor = ColorProvider(R.color.widget_button_bg),
+                contentColor = ColorProvider(R.color.widget_button_fg),
+            ),
+        )
+        Spacer(modifier = GlanceModifier.width(8.dp))
+        Button(
+            text = context.getString(R.string.widget_ledger_button),
+            onClick = actionStartActivity(openAppIntent),
+            colors = ButtonDefaults.buttonColors(
+                backgroundColor = ColorProvider(R.color.widget_secondary_bg),
+                contentColor = ColorProvider(R.color.widget_primary_text),
+            ),
+        )
     }
 }
 

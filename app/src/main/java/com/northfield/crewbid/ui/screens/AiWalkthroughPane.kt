@@ -1,5 +1,6 @@
 package com.northfield.crewbid.ui.screens
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
@@ -51,9 +52,9 @@ import androidx.compose.ui.unit.dp
 import com.northfield.crewbid.R
 import com.northfield.crewbid.data.ai.WalkthroughGenerationMode
 import com.northfield.crewbid.data.ai.WalkthroughScopeResult
+import com.northfield.crewbid.domain.RoomSpec
 import com.northfield.crewbid.ui.theme.TabularCompactStyle
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AiWalkthroughPane(
     isPro: Boolean,
@@ -74,14 +75,14 @@ fun AiWalkthroughPane(
         )
     }
     var selectedBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var photoLabel by remember { mutableStateOf<String?>(null) }
+    var photoReady by remember { mutableStateOf(false) }
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri: Uri? ->
         if (uri != null) {
             selectedBitmap = decodeSampledBitmap(context, uri)
-            photoLabel = uri.lastPathSegment ?: "Photo"
+            photoReady = true
         }
     }
 
@@ -93,223 +94,241 @@ fun AiWalkthroughPane(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "ai_input_card") {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (isPro) Icons.Default.AutoAwesome else Icons.Default.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = stringResource(R.string.ai_builder_title),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.ai_builder_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            AiInputCard(
+                isPro = isPro,
+                isGenerating = isGenerating,
+                notes = notes,
+                photoReady = photoReady,
+                onNotesChange = { notes = it },
+                onPickPhoto = {
+                    photoPicker.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                     )
-
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(
-                            onClick = {
-                                notes = "Medical clinic waiting lobby 800 sqft VCT 5x/wk\n" +
-                                    "6 exam rooms 1440 sqft VCT 6 sinks 5x/wk\n" +
-                                    "Staff breakroom 360 sqft tile 2 sinks 5x/wk"
-                            },
-                            label = { Text(stringResource(R.string.ai_template_medical)) },
-                        )
-                        AssistChip(
-                            onClick = {
-                                notes = "Showroom floor 3200 sqft concrete 4 glass doors 6x/wk\n" +
-                                    "Back office 650 sqft carpet 4 desks 3x/wk\n" +
-                                    "Customer restrooms 320 sqft tile 3 toilets 2 sinks 6x/wk"
-                            },
-                            label = { Text(stringResource(R.string.ai_template_retail)) },
-                        )
-                    }
-
-                    OutlinedTextField(
-                        value = notes,
-                        onValueChange = { notes = it },
-                        label = { Text(stringResource(R.string.ai_notes_label)) },
-                        minLines = 4,
-                        maxLines = 7,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("ai_notes_input"),
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                photoPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                )
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(
-                                text = stringResource(
-                                    if (photoLabel == null) R.string.ai_attach_photo else R.string.ai_photo_ready,
-                                ),
-                                modifier = Modifier.padding(start = 4.dp),
-                            )
-                        }
-                        Button(
-                            onClick = {
-                                if (isPro) {
-                                    onGenerateScope(notes, selectedBitmap)
-                                } else {
-                                    onOpenProUpgrade()
-                                }
-                            },
-                            enabled = !isGenerating,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("generate_ai_scope_button"),
-                        ) {
-                            if (isGenerating) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            } else {
-                                Text(
-                                    stringResource(
-                                        if (isPro) R.string.ai_build_scope else R.string.ai_unlock_pro,
-                                    ),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+                },
+                onGenerateClick = {
+                    if (isPro) onGenerateScope(notes, selectedBitmap) else onOpenProUpgrade()
+                },
+            )
         }
-
         if (draftResult != null) {
             item(key = "draft_header") {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = stringResource(
-                                if (draftResult.mode == WalkthroughGenerationMode.LIVE_GEMINI) {
-                                    R.string.ai_badge_gemini
-                                } else {
-                                    R.string.ai_badge_offline
-                                },
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.ai_draft_header_fmt,
-                                draftResult.buildingName,
-                                draftResult.rooms.size,
-                            ),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Button(
-                                onClick = onApplyToCurrentBid,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("ai_append_rooms_button"),
-                            ) {
-                                Text(stringResource(R.string.ai_add_to_bid))
-                            }
-                            OutlinedButton(
-                                onClick = onCreateNewBidFromAi,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("ai_new_bid_button"),
-                            ) {
-                                Text(stringResource(R.string.ai_new_building))
-                            }
-                        }
-                    }
-                }
+                AiDraftResultHeader(
+                    draftResult = draftResult,
+                    onApplyToCurrentBid = onApplyToCurrentBid,
+                    onCreateNewBidFromAi = onCreateNewBidFromAi,
+                )
             }
-
             items(items = draftResult.rooms, key = { it.id }) { room ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(room.name, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            text = stringResource(
-                                R.string.ai_room_spec_fmt,
-                                room.cleanableSqFt,
-                                room.floorType.shortCode,
-                                room.frequencyPerWeek,
-                                room.fixtures.totalFixtures,
-                            ),
-                            style = TabularCompactStyle,
-                            color = MaterialTheme.colorScheme.primary,
+                AiDraftRoomCard(room = room)
+            }
+        }
+        item(key = "ai_bottom_spacer") { Spacer(modifier = Modifier.height(72.dp)) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AiInputCard(
+    isPro: Boolean,
+    isGenerating: Boolean,
+    notes: String,
+    photoReady: Boolean,
+    onNotesChange: (String) -> Unit,
+    onPickPhoto: () -> Unit,
+    onGenerateClick: () -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(
+                    imageVector = if (isPro) Icons.Default.AutoAwesome else Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(text = stringResource(R.string.ai_builder_title), style = MaterialTheme.typography.titleMedium)
+            }
+            Text(
+                text = stringResource(R.string.ai_builder_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AssistChip(
+                    onClick = {
+                        onNotesChange(
+                            "Medical clinic waiting lobby 800 sqft VCT 5x/wk\n" +
+                                "6 exam rooms 1440 sqft VCT 6 sinks 5x/wk\n" +
+                                "Staff breakroom 360 sqft tile 2 sinks 5x/wk",
                         )
-                        room.tasks.take(3).forEach { task ->
-                            Text("• $task", style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
+                    },
+                    label = { Text(stringResource(R.string.ai_template_medical)) },
+                )
+                AssistChip(
+                    onClick = {
+                        onNotesChange(
+                            "Showroom floor 3200 sqft concrete 4 glass doors 6x/wk\n" +
+                                "Back office 650 sqft carpet 4 desks 3x/wk\n" +
+                                "Customer restrooms 320 sqft tile 3 toilets 2 sinks 6x/wk",
+                        )
+                    },
+                    label = { Text(stringResource(R.string.ai_template_retail)) },
+                )
+            }
+            OutlinedTextField(
+                value = notes,
+                onValueChange = onNotesChange,
+                label = { Text(stringResource(R.string.ai_notes_label)) },
+                minLines = 4,
+                maxLines = 7,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ai_notes_input"),
+            )
+            AiActionButtonsRow(
+                isPro = isPro,
+                isGenerating = isGenerating,
+                photoReady = photoReady,
+                onPickPhoto = onPickPhoto,
+                onGenerateClick = onGenerateClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AiActionButtonsRow(
+    isPro: Boolean,
+    isGenerating: Boolean,
+    photoReady: Boolean,
+    onPickPhoto: () -> Unit,
+    onGenerateClick: () -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(onClick = onPickPhoto, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(
+                text = stringResource(if (photoReady) R.string.ai_photo_ready else R.string.ai_attach_photo),
+                modifier = Modifier.padding(start = 4.dp),
+            )
+        }
+        Button(
+            onClick = onGenerateClick,
+            enabled = !isGenerating,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("generate_ai_scope_button"),
+        ) {
+            if (isGenerating) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            } else {
+                Text(stringResource(if (isPro) R.string.ai_build_scope else R.string.ai_unlock_pro))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiDraftResultHeader(
+    draftResult: WalkthroughScopeResult,
+    onApplyToCurrentBid: () -> Unit,
+    onCreateNewBidFromAi: () -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = stringResource(
+                    if (draftResult.mode == WalkthroughGenerationMode.LIVE_GEMINI) {
+                        R.string.ai_badge_gemini
+                    } else {
+                        R.string.ai_badge_offline
+                    },
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Text(
+                text = stringResource(
+                    R.string.ai_draft_header_fmt,
+                    draftResult.buildingName,
+                    draftResult.rooms.size,
+                ),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = onApplyToCurrentBid,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("ai_append_rooms_button"),
+                ) {
+                    Text(stringResource(R.string.ai_add_to_bid))
+                }
+                OutlinedButton(
+                    onClick = onCreateNewBidFromAi,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("ai_new_bid_button"),
+                ) {
+                    Text(stringResource(R.string.ai_new_building))
                 }
             }
         }
+    }
+}
 
-        item(key = "ai_bottom_spacer") {
-            Spacer(modifier = Modifier.height(72.dp))
+@Composable
+private fun AiDraftRoomCard(room: RoomSpec) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(room.name, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = stringResource(
+                    R.string.ai_room_spec_fmt,
+                    room.cleanableSqFt,
+                    room.floorType.shortCode,
+                    room.frequencyPerWeek,
+                    room.fixtures.totalFixtures,
+                ),
+                style = TabularCompactStyle,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            room.tasks.take(3).forEach { task ->
+                Text("• $task", style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
 
 private fun decodeSampledBitmap(
-    context: android.content.Context,
+    context: Context,
     uri: Uri,
-): Bitmap? =
-    runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val source = ImageDecoder.createSource(context.contentResolver, uri)
-            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                val maxDim = maxOf(info.size.width, info.size.height)
-                if (maxDim > 1024) {
-                    val scale = 1024f / maxDim
-                    decoder.setTargetSize(
-                        (info.size.width * scale).toInt().coerceAtLeast(1),
-                        (info.size.height * scale).toInt().coerceAtLeast(1),
-                    )
-                }
+): Bitmap? = runCatching {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val source = ImageDecoder.createSource(context.contentResolver, uri)
+        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+            val maxDim = maxOf(info.size.width, info.size.height)
+            if (maxDim > 1024) {
+                val scale = 1024f / maxDim
+                decoder.setTargetSize(
+                    (info.size.width * scale).toInt().coerceAtLeast(1),
+                    (info.size.height * scale).toInt().coerceAtLeast(1),
+                )
             }
-        } else {
-            @Suppress("DEPRECATION")
-            MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
         }
-    }.getOrNull()
+    } else {
+        @Suppress("DEPRECATION")
+        MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+    }
+}.getOrNull()

@@ -59,7 +59,6 @@ private data class WaterfallSegment(
     val color: Color,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MarginWaterfallCanvas(
     ledger: BidLedgerResult,
@@ -68,47 +67,8 @@ fun MarginWaterfallCanvas(
 ) {
     val haptics = LocalHapticFeedback.current
     var selectedSegmentIndex by remember { mutableIntStateOf(-1) }
-
-    val laborLabel = stringResource(R.string.waterfall_tier_labor)
-    val burdenLabel = stringResource(R.string.waterfall_tier_burden)
-    val suppliesLabel = stringResource(R.string.waterfall_tier_supplies)
-    val profitLabel = stringResource(R.string.waterfall_tier_profit)
-
-    val total = ledger.monthlyContractPrice.coerceAtLeast(1.0)
-    val segments = remember(ledger, laborLabel, burdenLabel, suppliesLabel, profitLabel) {
-        listOf(
-            WaterfallSegment(laborLabel, ledger.directLaborCost, LedgerLaborSegment),
-            WaterfallSegment(burdenLabel, ledger.payrollBurdenCost, LedgerBurdenSegment),
-            WaterfallSegment(suppliesLabel, ledger.supplyCost, LedgerSupplySegment),
-            WaterfallSegment(profitLabel, ledger.netProfit, LedgerProfitSegment),
-        )
-    }
-
-    val anim0 by animateFloatAsState(
-        targetValue = (segments[0].amount / total).toFloat().coerceIn(0f, 1f),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "laborAnim",
-    )
-    val anim1 by animateFloatAsState(
-        targetValue = (segments[1].amount / total).toFloat().coerceIn(0f, 1f),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "burdenAnim",
-    )
-    val anim2 by animateFloatAsState(
-        targetValue = (segments[2].amount / total).toFloat().coerceIn(0f, 1f),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "supplyAnim",
-    )
-    val anim3 by animateFloatAsState(
-        targetValue = (segments[3].amount / total).toFloat().coerceIn(0f, 1f),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "profitAnim",
-    )
-    val fractions = listOf(anim0, anim1, anim2, anim3)
-
-    val gridLineColor = MaterialTheme.colorScheme.outline
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val highlightOutline = MaterialTheme.colorScheme.onSurface
+    val segments = rememberWaterfallSegments(ledger)
+    val fractions = rememberAnimatedFractions(segments, ledger.monthlyContractPrice)
     val chartDescription = stringResource(
         R.string.waterfall_cd_fmt,
         ledger.monthlyContractPrice,
@@ -125,115 +85,25 @@ fun MarginWaterfallCanvas(
             .semantics { contentDescription = chartDescription },
         verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
     ) {
-        val barHeight = if (compact) 28.dp else 112.dp
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(barHeight)
-                .clip(RoundedCornerShape(8.dp))
-                .background(trackColor)
-                .pointerInput(fractions) {
-                    detectTapGestures { offset ->
-                        val tapRatio = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                        var cursor = 0f
-                        val hit = fractions.indexOfFirst { f ->
-                            val end = cursor + f
-                            val inside = tapRatio in cursor..end
-                            cursor = end
-                            inside
-                        }
-                        if (hit >= 0) {
-                            selectedSegmentIndex = if (selectedSegmentIndex == hit) -1 else hit
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                    }
-                },
-        ) {
-            if (compact) {
-                var xCursor = 0f
-                fractions.forEachIndexed { idx, frac ->
-                    val segW = (size.width * frac).coerceAtLeast(0f)
-                    if (segW > 0f) {
-                        drawRect(
-                            color = segments[idx].color,
-                            topLeft = Offset(xCursor, 0f),
-                            size = Size(segW, size.height),
-                        )
-                        if (selectedSegmentIndex == idx) {
-                            drawRect(
-                                color = highlightOutline,
-                                topLeft = Offset(xCursor + 1.dp.toPx(), 1.dp.toPx()),
-                                size = Size(
-                                    (segW - 2.dp.toPx()).coerceAtLeast(1f),
-                                    size.height - 2.dp.toPx(),
-                                ),
-                                style = Stroke(width = 2.dp.toPx()),
-                            )
-                        }
-                    }
-                    xCursor += segW
-                }
-            } else {
-                drawFullWaterfallSteps(
-                    fractions = fractions,
-                    segments = segments,
-                    selectedIndex = selectedSegmentIndex,
-                    gridColor = gridLineColor,
-                    highlightColor = highlightOutline,
-                )
-            }
-        }
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            segments.forEachIndexed { idx, seg ->
-                val pct = if (ledger.monthlyContractPrice > 0.0) {
-                    (seg.amount / ledger.monthlyContractPrice) * 100.0
-                } else {
-                    0.0
-                }
-                val isSelected = selectedSegmentIndex == idx
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            if (isSelected) {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
-                            },
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = if (isSelected) seg.color else MaterialTheme.colorScheme.outlineVariant,
-                            shape = RoundedCornerShape(6.dp),
-                        )
-                        .clickable {
-                            selectedSegmentIndex = if (isSelected) -1 else idx
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(seg.color),
-                    )
-                    Text(
-                        text = stringResource(R.string.waterfall_legend_fmt, seg.label, seg.amount, pct),
-                        style = TabularCompactStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-        }
-
+        WaterfallCanvasBar(
+            compact = compact,
+            fractions = fractions,
+            segments = segments,
+            selectedSegmentIndex = selectedSegmentIndex,
+            onSelect = { idx ->
+                selectedSegmentIndex = if (selectedSegmentIndex == idx) -1 else idx
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            },
+        )
+        WaterfallLegendRow(
+            segments = segments,
+            totalPrice = ledger.monthlyContractPrice,
+            selectedSegmentIndex = selectedSegmentIndex,
+            onToggle = { idx ->
+                selectedSegmentIndex = if (selectedSegmentIndex == idx) -1 else idx
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            },
+        )
         if (!compact && selectedSegmentIndex in segments.indices) {
             val activeSeg = segments[selectedSegmentIndex]
             val selectedPct = if (ledger.monthlyContractPrice > 0.0) {
@@ -243,16 +113,159 @@ fun MarginWaterfallCanvas(
             }
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = stringResource(
-                    R.string.waterfall_selected_fmt,
-                    activeSeg.label,
-                    activeSeg.amount,
-                    selectedPct,
-                ),
+                text = stringResource(R.string.waterfall_selected_fmt, activeSeg.label, activeSeg.amount, selectedPct),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
             )
         }
+    }
+}
+
+@Composable
+private fun rememberWaterfallSegments(ledger: BidLedgerResult): List<WaterfallSegment> {
+    val laborLabel = stringResource(R.string.waterfall_tier_labor)
+    val burdenLabel = stringResource(R.string.waterfall_tier_burden)
+    val suppliesLabel = stringResource(R.string.waterfall_tier_supplies)
+    val profitLabel = stringResource(R.string.waterfall_tier_profit)
+    return remember(ledger, laborLabel, burdenLabel, suppliesLabel, profitLabel) {
+        listOf(
+            WaterfallSegment(laborLabel, ledger.directLaborCost, LedgerLaborSegment),
+            WaterfallSegment(burdenLabel, ledger.payrollBurdenCost, LedgerBurdenSegment),
+            WaterfallSegment(suppliesLabel, ledger.supplyCost, LedgerSupplySegment),
+            WaterfallSegment(profitLabel, ledger.netProfit, LedgerProfitSegment),
+        )
+    }
+}
+
+@Composable
+private fun rememberAnimatedFractions(
+    segments: List<WaterfallSegment>,
+    contractPrice: Double,
+): List<Float> {
+    val total = contractPrice.coerceAtLeast(1.0)
+    val spec = spring<Float>(stiffness = Spring.StiffnessMediumLow)
+    val f0 by animateFloatAsState((segments[0].amount / total).toFloat().coerceIn(0f, 1f), spec, label = "s0")
+    val f1 by animateFloatAsState((segments[1].amount / total).toFloat().coerceIn(0f, 1f), spec, label = "s1")
+    val f2 by animateFloatAsState((segments[2].amount / total).toFloat().coerceIn(0f, 1f), spec, label = "s2")
+    val f3 by animateFloatAsState((segments[3].amount / total).toFloat().coerceIn(0f, 1f), spec, label = "s3")
+    return listOf(f0, f1, f2, f3)
+}
+
+@Composable
+private fun WaterfallCanvasBar(
+    compact: Boolean,
+    fractions: List<Float>,
+    segments: List<WaterfallSegment>,
+    selectedSegmentIndex: Int,
+    onSelect: (Int) -> Unit,
+) {
+    val gridLineColor = MaterialTheme.colorScheme.outline
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val highlightOutline = MaterialTheme.colorScheme.onSurface
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(if (compact) 28.dp else 112.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(trackColor)
+            .pointerInput(fractions) {
+                detectTapGestures { offset ->
+                    val tapRatio = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    var cursor = 0f
+                    val hit = fractions.indexOfFirst { f ->
+                        val inside = tapRatio in cursor..(cursor + f)
+                        cursor += f
+                        inside
+                    }
+                    if (hit >= 0) onSelect(hit)
+                }
+            },
+    ) {
+        if (compact) {
+            drawCompactBar(fractions, segments, selectedSegmentIndex, highlightOutline)
+        } else {
+            drawFullWaterfallSteps(fractions, segments, selectedSegmentIndex, gridLineColor, highlightOutline)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WaterfallLegendRow(
+    segments: List<WaterfallSegment>,
+    totalPrice: Double,
+    selectedSegmentIndex: Int,
+    onToggle: (Int) -> Unit,
+) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        segments.forEachIndexed { idx, seg ->
+            val pct = if (totalPrice > 0.0) (seg.amount / totalPrice) * 100.0 else 0.0
+            val isSelected = selectedSegmentIndex == idx
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (isSelected) seg.color else MaterialTheme.colorScheme.outlineVariant,
+                        shape = RoundedCornerShape(6.dp),
+                    )
+                    .clickable { onToggle(idx) }
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(seg.color),
+                )
+                Text(
+                    text = stringResource(R.string.waterfall_legend_fmt, seg.label, seg.amount, pct),
+                    style = TabularCompactStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawCompactBar(
+    fractions: List<Float>,
+    segments: List<WaterfallSegment>,
+    selectedIndex: Int,
+    highlightColor: Color,
+) {
+    var xCursor = 0f
+    fractions.forEachIndexed { idx, frac ->
+        val segW = (size.width * frac).coerceAtLeast(0f)
+        if (segW > 0f) {
+            drawRect(
+                color = segments[idx].color,
+                topLeft = Offset(xCursor, 0f),
+                size = Size(segW, size.height),
+            )
+            if (selectedIndex == idx) {
+                drawRect(
+                    color = highlightColor,
+                    topLeft = Offset(xCursor + 1.dp.toPx(), 1.dp.toPx()),
+                    size = Size((segW - 2.dp.toPx()).coerceAtLeast(1f), size.height - 2.dp.toPx()),
+                    style = Stroke(width = 2.dp.toPx()),
+                )
+            }
+        }
+        xCursor += segW
     }
 }
 
@@ -267,7 +280,6 @@ private fun DrawScope.drawFullWaterfallSteps(
     val rowHeight = size.height / 5f
     val padV = 4.dp.toPx()
     val corner = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-
     for (i in 1..4) {
         val y = rowHeight * i
         drawLine(
@@ -278,41 +290,36 @@ private fun DrawScope.drawFullWaterfallSteps(
             pathEffect = dashEffect,
         )
     }
-
     var xOffset = 0f
     fractions.forEachIndexed { idx, frac ->
         val segWidth = (size.width * frac).coerceAtLeast(4.dp.toPx())
         val topY = rowHeight * idx + padV
         val barH = (rowHeight - padV * 2).coerceAtLeast(8.dp.toPx())
+        val boundedW = segWidth.coerceAtMost(size.width - xOffset)
         drawRoundRect(
             color = segments[idx].color,
             topLeft = Offset(xOffset, topY),
-            size = Size(segWidth.coerceAtMost(size.width - xOffset), barH),
+            size = Size(boundedW, barH),
             cornerRadius = corner,
         )
         if (selectedIndex == idx) {
             drawRoundRect(
                 color = highlightColor,
                 topLeft = Offset(xOffset, topY),
-                size = Size(segWidth.coerceAtMost(size.width - xOffset), barH),
+                size = Size(boundedW, barH),
                 cornerRadius = corner,
                 style = Stroke(width = 2.dp.toPx()),
             )
         }
         xOffset = (xOffset + segWidth).coerceAtMost(size.width)
     }
-
     val totalY = rowHeight * 4 + padV
     val totalH = (rowHeight - padV * 2).coerceAtLeast(8.dp.toPx())
     var stackX = 0f
     fractions.forEachIndexed { idx, frac ->
         val w = (size.width * frac).coerceAtLeast(0f)
         if (w > 0f) {
-            drawRect(
-                color = segments[idx].color,
-                topLeft = Offset(stackX, totalY),
-                size = Size(w, totalH),
-            )
+            drawRect(color = segments[idx].color, topLeft = Offset(stackX, totalY), size = Size(w, totalH))
         }
         stackX += w
     }

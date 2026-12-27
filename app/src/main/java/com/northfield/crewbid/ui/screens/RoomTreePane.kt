@@ -69,7 +69,6 @@ fun RoomTreePane(
         EmptyBuildingPrompt(onAddRoom = onAddRoom, modifier = modifier)
         return
     }
-
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -85,16 +84,12 @@ fun RoomTreePane(
                 onAddRoom = onAddRoom,
             )
         }
-
         if (bid.rooms.isEmpty()) {
             item(key = "empty_rooms") {
                 EmptyRoomsCard(onAddRoom = onAddRoom)
             }
         } else {
-            itemsIndexed(
-                items = bid.rooms,
-                key = { _, room -> room.id },
-            ) { index, room ->
+            itemsIndexed(items = bid.rooms, key = { _, room -> room.id }) { index, room ->
                 val calc = ledger.roomCalculations[room.id]
                     ?: IssaBidCalculator.computeRoomCalculation(room, rates, bid.weeksPerMonth)
                 RoomTreeCard(
@@ -151,24 +146,14 @@ private fun WalkthroughSummaryCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Button(
-                    onClick = onAddRoom,
-                    modifier = Modifier.testTag("add_room_button"),
-                ) {
+                Button(onClick = onAddRoom, modifier = Modifier.testTag("add_room_button")) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(
-                        stringResource(R.string.add_room_button_label),
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
+                    Text(stringResource(R.string.add_room_button_label), modifier = Modifier.padding(start = 4.dp))
                 }
             }
-
             if (showCompactWaterfall) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                MarginWaterfallCanvas(
-                    ledger = ledger,
-                    compact = true,
-                )
+                MarginWaterfallCanvas(ledger = ledger, compact = true)
             }
         }
     }
@@ -196,41 +181,7 @@ private fun RoomTreeCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = room.zoneName,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = room.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onClick) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.edit_room_cd, room.name),
-                        )
-                    }
-                    IconButton(onClick = onDelete) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = stringResource(R.string.remove_room_cd, room.name),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
+            RoomCardHeader(room = room, onClick = onClick, onDelete = onDelete)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -242,55 +193,98 @@ private fun RoomTreeCard(
                     SpecTag(stringResource(R.string.room_fixtures_tag, room.fixtures.totalFixtures))
                 }
             }
-
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            RoomCardFooter(
+                index = index,
+                frequencyPerWeek = room.frequencyPerWeek,
+                monthlyHours = calc.monthlyHours,
+                onAdjustFrequency = onAdjustFrequency,
+            )
+        }
+    }
+}
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.room_hrs_mo_fmt, calc.monthlyHours),
-                    style = TabularMetricStyle.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurface,
+@Composable
+private fun RoomCardHeader(
+    room: RoomSpec,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = room.zoneName,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = room.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClick) {
+                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit_room_cd, room.name))
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Default.DeleteOutline,
+                    contentDescription = stringResource(R.string.remove_room_cd, room.name),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { onAdjustFrequency(-1) },
-                        enabled = room.frequencyPerWeek > 1,
-                        modifier = Modifier.testTag("room_freq_dec_$index"),
-                    ) {
-                        Icon(
-                            Icons.Default.Remove,
-                            contentDescription = stringResource(R.string.decrease_freq_cd),
-                        )
-                    }
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = MaterialTheme.shapes.small,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.room_freq_wk_fmt, room.frequencyPerWeek),
-                            style = TabularCompactStyle,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier
-                                .widthIn(min = 48.dp)
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                                .testTag("room_freq_val_$index"),
-                        )
-                    }
-                    IconButton(
-                        onClick = { onAdjustFrequency(1) },
-                        enabled = room.frequencyPerWeek < 7,
-                        modifier = Modifier.testTag("room_freq_inc_$index"),
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = stringResource(R.string.increase_freq_cd),
-                        )
-                    }
-                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoomCardFooter(
+    index: Int,
+    frequencyPerWeek: Int,
+    monthlyHours: Double,
+    onAdjustFrequency: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.room_hrs_mo_fmt, monthlyHours),
+            style = TabularMetricStyle.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = { onAdjustFrequency(-1) },
+                enabled = frequencyPerWeek > 1,
+                modifier = Modifier.testTag("room_freq_dec_$index"),
+            ) {
+                Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.decrease_freq_cd))
+            }
+            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
+                Text(
+                    text = stringResource(R.string.room_freq_wk_fmt, frequencyPerWeek),
+                    style = TabularCompactStyle,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier
+                        .widthIn(min = 48.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("room_freq_val_$index"),
+                )
+            }
+            IconButton(
+                onClick = { onAdjustFrequency(1) },
+                enabled = frequencyPerWeek < 7,
+                modifier = Modifier.testTag("room_freq_inc_$index"),
+            ) {
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.increase_freq_cd))
             }
         }
     }
@@ -298,10 +292,7 @@ private fun RoomTreeCard(
 
 @Composable
 private fun SpecTag(text: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.extraSmall,
-    ) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.extraSmall) {
         Text(
             text = text,
             style = TabularCompactStyle,
@@ -331,19 +322,13 @@ private fun EmptyRoomsCard(onAddRoom: () -> Unit) {
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(36.dp),
             )
-            Text(
-                stringResource(R.string.empty_rooms_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Text(stringResource(R.string.empty_rooms_title), style = MaterialTheme.typography.titleMedium)
             Text(
                 text = stringResource(R.string.empty_rooms_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(
-                onClick = onAddRoom,
-                modifier = Modifier.testTag("empty_add_room_button"),
-            ) {
+            Button(onClick = onAddRoom, modifier = Modifier.testTag("empty_add_room_button")) {
                 Text(stringResource(R.string.add_first_room_button))
             }
         }
@@ -362,10 +347,7 @@ private fun EmptyBuildingPrompt(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(
-            stringResource(R.string.no_active_building),
-            style = MaterialTheme.typography.titleLarge,
-        )
+        Text(stringResource(R.string.no_active_building), style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(12.dp))
         OutlinedButton(onClick = onAddRoom) {
             Text(stringResource(R.string.start_walkthrough_button))

@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.northfield.crewbid.R
 import com.northfield.crewbid.domain.BidLedgerResult
+import com.northfield.crewbid.domain.BuildingBid
 import com.northfield.crewbid.domain.RoomSpec
 import com.northfield.crewbid.ui.CrewBidUiState
 import com.northfield.crewbid.ui.WorkspaceMode
@@ -63,14 +64,12 @@ import com.northfield.crewbid.ui.theme.TabularCompactStyle
 import com.northfield.crewbid.ui.theme.TabularMetricStyle
 
 @Composable
-private fun WorkspaceMode.localizedLabel(): String =
-    when (this) {
-        WorkspaceMode.ROOM_TREE -> stringResource(R.string.mode_room_tree)
-        WorkspaceMode.MARGIN_LEDGER -> stringResource(R.string.mode_margin_ledger)
-        WorkspaceMode.AI_SCOPE -> stringResource(R.string.mode_ai_scope)
-    }
+private fun WorkspaceMode.localizedLabel(): String = when (this) {
+    WorkspaceMode.ROOM_TREE -> stringResource(R.string.mode_room_tree)
+    WorkspaceMode.MARGIN_LEDGER -> stringResource(R.string.mode_margin_ledger)
+    WorkspaceMode.AI_SCOPE -> stringResource(R.string.mode_ai_scope)
+}
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BidWorkspaceScreen(
     state: CrewBidUiState,
@@ -93,7 +92,6 @@ fun BidWorkspaceScreen(
     onOpenSettings: () -> Unit,
 ) {
     val ledger = state.activeLedger
-
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -123,37 +121,15 @@ fun BidWorkspaceScreen(
             val isExpanded = maxWidth >= 600.dp
             if (isExpanded) {
                 ExpandedSplitWorkspace(
-                    state = state,
-                    ledger = ledger,
-                    onSelectWorkspaceMode = onSelectWorkspaceMode,
-                    onAddRoom = onAddRoom,
-                    onEditRoom = onEditRoom,
-                    onAdjustRoomFrequency = onAdjustRoomFrequency,
-                    onDeleteRoom = onDeleteRoom,
-                    onUpdateFinancials = onUpdateFinancials,
-                    onAdjustShiftHeadcount = onAdjustShiftHeadcount,
-                    onAddShift = onAddShift,
-                    onGenerateAiScope = onGenerateAiScope,
-                    onApplyAiToCurrentBid = onApplyAiToCurrentBid,
-                    onCreateNewBidFromAi = onCreateNewBidFromAi,
-                    onOpenSettings = onOpenSettings,
+                    state, ledger, onSelectWorkspaceMode, onAddRoom, onEditRoom,
+                    onAdjustRoomFrequency, onDeleteRoom, onUpdateFinancials, onAdjustShiftHeadcount,
+                    onAddShift, onGenerateAiScope, onApplyAiToCurrentBid, onCreateNewBidFromAi, onOpenSettings,
                 )
             } else {
                 CompactTabbedWorkspace(
-                    state = state,
-                    ledger = ledger,
-                    onSelectWorkspaceMode = onSelectWorkspaceMode,
-                    onAddRoom = onAddRoom,
-                    onEditRoom = onEditRoom,
-                    onAdjustRoomFrequency = onAdjustRoomFrequency,
-                    onDeleteRoom = onDeleteRoom,
-                    onUpdateFinancials = onUpdateFinancials,
-                    onAdjustShiftHeadcount = onAdjustShiftHeadcount,
-                    onAddShift = onAddShift,
-                    onGenerateAiScope = onGenerateAiScope,
-                    onApplyAiToCurrentBid = onApplyAiToCurrentBid,
-                    onCreateNewBidFromAi = onCreateNewBidFromAi,
-                    onOpenSettings = onOpenSettings,
+                    state, ledger, onSelectWorkspaceMode, onAddRoom, onEditRoom,
+                    onAdjustRoomFrequency, onDeleteRoom, onUpdateFinancials, onAdjustShiftHeadcount,
+                    onAddShift, onGenerateAiScope, onApplyAiToCurrentBid, onCreateNewBidFromAi, onOpenSettings,
                 )
             }
         }
@@ -174,96 +150,24 @@ private fun WorkspaceTopBar(
     val activeBid = state.activeBid
 
     TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
         title = {
-            Box {
-                Row(
-                    modifier = Modifier
-                        .clickable { menuExpanded = true }
-                        .padding(vertical = 6.dp)
-                        .testTag("building_selector"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f, fill = false)) {
-                        Text(
-                            text = stringResource(
-                                if (state.entitlement.isPro) R.string.brand_crewbid_pro else R.string.brand_crewbid,
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = activeBid?.buildingName ?: stringResource(R.string.select_facility),
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Icon(
-                        Icons.Default.ArrowDropDown,
-                        contentDescription = stringResource(R.string.switch_building_cd),
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                ) {
-                    state.bids.forEach { bid ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringResource(
-                                        R.string.building_menu_item_fmt,
-                                        bid.buildingName,
-                                        bid.rooms.size,
-                                    ),
-                                )
-                            },
-                            onClick = {
-                                onSelectBid(bid.id)
-                                menuExpanded = false
-                            },
-                        )
-                    }
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.AddBusiness, contentDescription = null) },
-                        text = { Text(stringResource(R.string.new_building_bid)) },
-                        onClick = {
-                            menuExpanded = false
-                            onNewBuilding()
-                        },
-                    )
-                    if (activeBid != null) {
-                        DropdownMenuItem(
-                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                            text = { Text(stringResource(R.string.edit_building_profile)) },
-                            onClick = {
-                                menuExpanded = false
-                                onEditBuilding()
-                            },
-                        )
-                    }
-                }
-            }
+            BuildingSelectorBox(
+                isPro = state.entitlement.isPro,
+                activeBid = activeBid,
+                bids = state.bids,
+                expanded = menuExpanded,
+                onExpandedChange = { menuExpanded = it },
+                onSelectBid = onSelectBid,
+                onNewBuilding = onNewBuilding,
+                onEditBuilding = onEditBuilding,
+            )
         },
         actions = {
-            IconButton(
-                onClick = onOpenExport,
-                modifier = Modifier.testTag("open_export_button"),
-            ) {
-                Icon(
-                    Icons.Default.IosShare,
-                    contentDescription = stringResource(R.string.export_scope_cd),
-                )
+            IconButton(onClick = onOpenExport, modifier = Modifier.testTag("open_export_button")) {
+                Icon(Icons.Default.IosShare, contentDescription = stringResource(R.string.export_scope_cd))
             }
-            IconButton(
-                onClick = onOpenSettings,
-                modifier = Modifier.testTag("open_settings_button"),
-            ) {
+            IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("open_settings_button")) {
                 Icon(
                     imageVector = if (state.entitlement.isPro) {
                         Icons.Default.WorkspacePremium
@@ -280,6 +184,73 @@ private fun WorkspaceTopBar(
             }
         },
     )
+}
+
+@Composable
+private fun BuildingSelectorBox(
+    isPro: Boolean,
+    activeBid: BuildingBid?,
+    bids: List<BuildingBid>,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onSelectBid: (String) -> Unit,
+    onNewBuilding: () -> Unit,
+    onEditBuilding: () -> Unit,
+) {
+    Box {
+        Row(
+            modifier = Modifier
+                .clickable { onExpandedChange(true) }
+                .padding(vertical = 6.dp)
+                .testTag("building_selector"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f, fill = false)) {
+                Text(
+                    text = stringResource(if (isPro) R.string.brand_crewbid_pro else R.string.brand_crewbid),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = activeBid?.buildingName ?: stringResource(R.string.select_facility),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(R.string.switch_building_cd))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { onExpandedChange(false) }) {
+            bids.forEach { bid ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.building_menu_item_fmt, bid.buildingName, bid.rooms.size)) },
+                    onClick = {
+                        onSelectBid(bid.id)
+                        onExpandedChange(false)
+                    },
+                )
+            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                leadingIcon = { Icon(Icons.Default.AddBusiness, contentDescription = null) },
+                text = { Text(stringResource(R.string.new_building_bid)) },
+                onClick = {
+                    onExpandedChange(false)
+                    onNewBuilding()
+                },
+            )
+            if (activeBid != null) {
+                DropdownMenuItem(
+                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                    text = { Text(stringResource(R.string.edit_building_profile)) },
+                    onClick = {
+                        onExpandedChange(false)
+                        onEditBuilding()
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -309,10 +280,7 @@ private fun CompactTabbedWorkspace(
                 SegmentedButton(
                     selected = state.workspaceMode == mode,
                     onClick = { onSelectWorkspaceMode(mode) },
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = WorkspaceMode.entries.size,
-                    ),
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = WorkspaceMode.entries.size),
                     modifier = Modifier.testTag("mode_tab_${mode.name.lowercase()}"),
                 ) {
                     Text(mode.localizedLabel(), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -320,35 +288,18 @@ private fun CompactTabbedWorkspace(
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
         when (state.workspaceMode) {
             WorkspaceMode.ROOM_TREE -> RoomTreePane(
-                bid = state.activeBid,
-                ledger = ledger,
-                rates = state.effectiveRates,
-                showCompactWaterfall = true,
-                onAddRoom = onAddRoom,
-                onEditRoom = onEditRoom,
-                onAdjustFrequency = onAdjustRoomFrequency,
-                onDeleteRoom = onDeleteRoom,
+                state.activeBid, ledger, state.effectiveRates, true,
+                onAddRoom, onEditRoom, onAdjustRoomFrequency, onDeleteRoom,
             )
             WorkspaceMode.MARGIN_LEDGER -> MarginLedgerPane(
-                bid = state.activeBid,
-                ledger = ledger,
-                isPro = state.entitlement.isPro,
-                onUpdateFinancials = onUpdateFinancials,
-                onAdjustShiftHeadcount = onAdjustShiftHeadcount,
-                onAddShift = onAddShift,
-                onOpenProUpgrade = onOpenSettings,
+                state.activeBid, ledger, state.entitlement.isPro,
+                onUpdateFinancials, onAdjustShiftHeadcount, onAddShift, onOpenSettings,
             )
             WorkspaceMode.AI_SCOPE -> AiWalkthroughPane(
-                isPro = state.entitlement.isPro,
-                isGenerating = state.isGeneratingAi,
-                draftResult = state.aiDraftResult,
-                onGenerateScope = onGenerateAiScope,
-                onApplyToCurrentBid = onApplyAiToCurrentBid,
-                onCreateNewBidFromAi = onCreateNewBidFromAi,
-                onOpenProUpgrade = onOpenSettings,
+                state.entitlement.isPro, state.isGeneratingAi, state.aiDraftResult,
+                onGenerateAiScope, onApplyAiToCurrentBid, onCreateNewBidFromAi, onOpenSettings,
             )
         }
     }
@@ -372,28 +323,14 @@ private fun ExpandedSplitWorkspace(
     onOpenSettings: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .weight(0.44f)
-                .fillMaxHeight(),
-        ) {
+        Box(modifier = Modifier.weight(0.44f).fillMaxHeight()) {
             RoomTreePane(
-                bid = state.activeBid,
-                ledger = ledger,
-                rates = state.effectiveRates,
-                showCompactWaterfall = false,
-                onAddRoom = onAddRoom,
-                onEditRoom = onEditRoom,
-                onAdjustFrequency = onAdjustRoomFrequency,
-                onDeleteRoom = onDeleteRoom,
+                state.activeBid, ledger, state.effectiveRates, false,
+                onAddRoom, onEditRoom, onAdjustRoomFrequency, onDeleteRoom,
             )
         }
         VerticalDivider(color = MaterialTheme.colorScheme.outline)
-        Column(
-            modifier = Modifier
-                .weight(0.56f)
-                .fillMaxHeight(),
-        ) {
+        Column(modifier = Modifier.weight(0.56f).fillMaxHeight()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -418,23 +355,13 @@ private fun ExpandedSplitWorkspace(
             }
             if (state.workspaceMode == WorkspaceMode.AI_SCOPE) {
                 AiWalkthroughPane(
-                    isPro = state.entitlement.isPro,
-                    isGenerating = state.isGeneratingAi,
-                    draftResult = state.aiDraftResult,
-                    onGenerateScope = onGenerateAiScope,
-                    onApplyToCurrentBid = onApplyAiToCurrentBid,
-                    onCreateNewBidFromAi = onCreateNewBidFromAi,
-                    onOpenProUpgrade = onOpenSettings,
+                    state.entitlement.isPro, state.isGeneratingAi, state.aiDraftResult,
+                    onGenerateAiScope, onApplyAiToCurrentBid, onCreateNewBidFromAi, onOpenSettings,
                 )
             } else {
                 MarginLedgerPane(
-                    bid = state.activeBid,
-                    ledger = ledger,
-                    isPro = state.entitlement.isPro,
-                    onUpdateFinancials = onUpdateFinancials,
-                    onAdjustShiftHeadcount = onAdjustShiftHeadcount,
-                    onAddShift = onAddShift,
-                    onOpenProUpgrade = onOpenSettings,
+                    state.activeBid, ledger, state.entitlement.isPro,
+                    onUpdateFinancials, onAdjustShiftHeadcount, onAddShift, onOpenSettings,
                 )
             }
         }
@@ -465,9 +392,7 @@ private fun LiveBidStrip(
         ) {
             Column {
                 Text(
-                    text = stringResource(
-                        if (isPro) R.string.strip_pro_bid_ledger else R.string.strip_monthly_bid,
-                    ),
+                    text = stringResource(if (isPro) R.string.strip_pro_bid_ledger else R.string.strip_monthly_bid),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -480,10 +405,7 @@ private fun LiveBidStrip(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        stringResource(R.string.strip_crew_night),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
+                    Text(stringResource(R.string.strip_crew_night), style = MaterialTheme.typography.labelSmall)
                     Text(
                         text = stringResource(R.string.strip_crew_hrs_fmt, ledger.crewHoursPerVisitNight),
                         style = TabularCompactStyle,
@@ -492,10 +414,7 @@ private fun LiveBidStrip(
                 }
                 Spacer(modifier = Modifier.width(2.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        stringResource(R.string.strip_margin),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
+                    Text(stringResource(R.string.strip_margin), style = MaterialTheme.typography.labelSmall)
                     Text(
                         text = stringResource(R.string.strip_pct_fmt, ledger.actualMarginPercent),
                         style = TabularCompactStyle,
