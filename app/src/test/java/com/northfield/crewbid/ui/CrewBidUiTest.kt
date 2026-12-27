@@ -12,7 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import com.northfield.crewbid.MainActivity
 import org.junit.Rule
 import org.junit.Test
@@ -41,7 +41,7 @@ class CrewBidUiTest {
             ShadowLooper.idleMainLooper()
             composeRule.onAllNodesWithTag("room_name_input").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("room_name_input").performTextInput(" - Suite 305 Lab")
+        composeRule.onNodeWithTag("room_name_input").performTextReplacement("Suite 305 Lab")
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("save_room_button").performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(timeoutMillis = 5_000) {
