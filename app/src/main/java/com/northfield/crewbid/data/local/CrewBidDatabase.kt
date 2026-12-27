@@ -7,14 +7,13 @@ import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.Upsert
 import com.northfield.crewbid.domain.BidStatus
 import com.northfield.crewbid.domain.BuildingBid
 import com.northfield.crewbid.domain.FixtureCounts
@@ -96,10 +95,10 @@ interface CrewBidDao {
     @Query("SELECT COUNT(*) FROM bids")
     suspend fun countBids(): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertBid(bid: BidEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertRooms(rooms: List<RoomEntity>)
 
     @Query("DELETE FROM rooms WHERE bidId = :bidId")

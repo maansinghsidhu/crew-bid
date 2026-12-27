@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.Button
@@ -32,10 +33,19 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.northfield.crewbid.MainActivity
-import com.northfield.crewbid.R
 import com.northfield.crewbid.data.local.UserPreferencesRepository
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
+
+private val WidgetSurface = ColorProvider(Color(0xFFFFFFFF))
+private val WidgetPrimaryText = ColorProvider(Color(0xFF0F172A))
+private val WidgetMutedText = ColorProvider(Color(0xFF475569))
+private val WidgetAccent = ColorProvider(Color(0xFF0F766E))
+private val WidgetAmber = ColorProvider(Color(0xFFB45309))
+private val WidgetButtonBg = ColorProvider(Color(0xFF0F766E))
+private val WidgetButtonFg = ColorProvider(Color(0xFFFFFFFF))
+private val WidgetSecondaryBg = ColorProvider(Color(0xFFE2E8F0))
 
 class CrewBidGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(
@@ -75,7 +85,7 @@ private fun WidgetContent(
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(ColorProvider(R.color.widget_surface))
+            .background(WidgetSurface)
             .cornerRadius(16.dp)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -87,7 +97,7 @@ private fun WidgetContent(
             Text(
                 text = "CREWBID PIPELINE",
                 style = TextStyle(
-                    color = ColorProvider(R.color.widget_accent),
+                    color = WidgetAccent,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -96,7 +106,7 @@ private fun WidgetContent(
             Text(
                 text = "$bidCount active",
                 style = TextStyle(
-                    color = ColorProvider(R.color.widget_muted_text),
+                    color = WidgetMutedText,
                     fontSize = 11.sp,
                 ),
             )
@@ -107,7 +117,7 @@ private fun WidgetContent(
         Text(
             text = String.format(Locale.US, "$%,.0f / mo", monthlyPipeline),
             style = TextStyle(
-                color = ColorProvider(R.color.widget_primary_text),
+                color = WidgetPrimaryText,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
             ),
@@ -116,7 +126,7 @@ private fun WidgetContent(
         Text(
             text = String.format(Locale.US, "Avg Gross Margin: %.1f%%", avgMarginPercent),
             style = TextStyle(
-                color = ColorProvider(R.color.widget_amber),
+                color = WidgetAmber,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
             ),
@@ -144,8 +154,8 @@ private fun WidgetActionButtons(
             text = "+ New Walkthrough",
             onClick = actionStartActivity(walkthroughIntent),
             colors = ButtonDefaults.buttonColors(
-                backgroundColor = ColorProvider(R.color.widget_button_bg),
-                contentColor = ColorProvider(R.color.widget_button_fg),
+                backgroundColor = WidgetButtonBg,
+                contentColor = WidgetButtonFg,
             ),
         )
         Spacer(modifier = GlanceModifier.width(8.dp))
@@ -153,8 +163,8 @@ private fun WidgetActionButtons(
             text = "Ledger",
             onClick = actionStartActivity(openAppIntent),
             colors = ButtonDefaults.buttonColors(
-                backgroundColor = ColorProvider(R.color.widget_secondary_bg),
-                contentColor = ColorProvider(R.color.widget_primary_text),
+                backgroundColor = WidgetSecondaryBg,
+                contentColor = WidgetPrimaryText,
             ),
         )
     }
@@ -168,7 +178,9 @@ object CrewBidWidgetUpdater {
     fun requestUpdate(context: Context) {
         runCatching {
             runBlocking {
-                CrewBidGlanceWidget().updateAll(context.applicationContext)
+                withTimeoutOrNull(1_500L) {
+                    CrewBidGlanceWidget().updateAll(context.applicationContext)
+                }
             }
         }
     }

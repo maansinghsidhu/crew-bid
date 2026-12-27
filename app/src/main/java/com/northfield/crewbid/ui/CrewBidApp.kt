@@ -37,6 +37,7 @@ import com.northfield.crewbid.ui.theme.CrewBidTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -400,9 +401,17 @@ private suspend fun readTextFromUriBounded(
     runCatching {
         context.contentResolver.openInputStream(uri)?.use { stream ->
             val max = ScopeExportCodec.MAX_IMPORT_BYTES
-            val buffer = stream.readNBytes(max + 1)
-            if (buffer.size > max) return@use null
-            buffer.toString(Charsets.UTF_8)
+            val out = ByteArrayOutputStream()
+            val chunk = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val read = stream.read(chunk)
+                if (read <= 0) break
+                total += read
+                if (total > max) return@use null
+                out.write(chunk, 0, read)
+            }
+            out.toString(Charsets.UTF_8.name())
         }
     }.getOrNull()
 }
