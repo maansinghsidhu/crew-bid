@@ -29,7 +29,7 @@ class ProposalPdfGenerator(
         val outDir = File(context.cacheDir, "proposals").apply { mkdirs() }
         val safeName = bid.buildingName.replace(Regex("[^A-Za-z0-9_-]"), "_").take(40)
             .ifBlank { "Proposal" }
-        val outFile = File(outDir, "CrewBid_${safeName}.pdf")
+        val outFile = File(outDir, "CrewBid_$safeName.pdf")
 
         val document = PdfDocument()
         val pageInfo = PdfDocument.PageInfo.Builder(612, 792, 1).create()

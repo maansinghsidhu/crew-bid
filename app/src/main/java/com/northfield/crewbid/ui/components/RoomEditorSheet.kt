@@ -30,7 +30,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -88,45 +87,51 @@ private fun RoomEditorSheetBody(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
             .navigationBarsPadding()
             .imePadding(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        RoomSheetHeader(
-            isNew = initialRoom == null,
-            onDelete = if (initialRoom != null && onDelete != null) {
-                { onDelete(initialRoom.id) }
-            } else {
-                null
-            },
-        )
-        if (initialRoom == null) {
-            RoomPresetChips(
-                selectedPreset = form.preset,
-                onSelectPreset = { item -> form = RoomFormState.fromPreset(item) },
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            RoomSheetHeader(
+                isNew = initialRoom == null,
+                onDelete = if (initialRoom != null && onDelete != null) {
+                    { onDelete(initialRoom.id) }
+                } else {
+                    null
+                },
+            )
+            if (initialRoom == null) {
+                RoomPresetChips(
+                    selectedPreset = form.preset,
+                    onSelectPreset = { item -> form = RoomFormState.fromPreset(item) },
+                )
+            }
+            RoomIdentityFields(
+                zoneName = form.zoneName,
+                name = form.name,
+                sqFtText = form.sqFtText,
+                onZoneChange = { form = form.copy(zoneName = it) },
+                onNameChange = { form = form.copy(name = it) },
+                onSqFtChange = { input -> form = form.copy(sqFtText = input.filter { it.isDigit() }.take(6)) },
+            )
+            FloorAndFrequencySection(
+                floorType = form.floorType,
+                frequency = form.frequency,
+                onSelectFloor = { form = form.copy(floorType = it) },
+                onSelectFrequency = { form = form.copy(frequency = it) },
+            )
+            HorizontalDivider()
+            RoomFixturesAndTasksSection(
+                form = form,
+                onFormChange = { form = it },
             )
         }
-        RoomIdentityFields(
-            zoneName = form.zoneName,
-            name = form.name,
-            sqFtText = form.sqFtText,
-            onZoneChange = { form = form.copy(zoneName = it) },
-            onNameChange = { form = form.copy(name = it) },
-            onSqFtChange = { input -> form = form.copy(sqFtText = input.filter { it.isDigit() }.take(6)) },
-        )
-        FloorAndFrequencySection(
-            floorType = form.floorType,
-            frequency = form.frequency,
-            onSelectFloor = { form = form.copy(floorType = it) },
-            onSelectFrequency = { form = form.copy(frequency = it) },
-        )
-        HorizontalDivider()
-        RoomFixturesAndTasksSection(
-            form = form,
-            onFormChange = { form = it },
-        )
+        Spacer(modifier = Modifier.height(12.dp))
         RoomSheetActions(
             onDismiss = onDismiss,
             onSaveClick = { onSave(form.toRoomSpec(initialRoom, bidId)) },
