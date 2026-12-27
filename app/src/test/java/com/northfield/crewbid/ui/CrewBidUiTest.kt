@@ -1,0 +1,56 @@
+package com.northfield.crewbid.ui
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import com.northfield.crewbid.MainActivity
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class CrewBidUiTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun coldStart_rendersSeededRoomsAndAddsNewRoom() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("add_room_button").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Oakridge Medical & Office").assertIsDisplayed()
+        composeRule.onNodeWithTag("live_bid_strip").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("add_room_button").performClick()
+        composeRule.onNodeWithTag("room_name_input").performTextReplacement("Suite 305 Lab")
+        composeRule.onNodeWithTag("room_sqft_input").performTextReplacement("1250")
+        composeRule.onNodeWithTag("save_room_button").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("room_card_4").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Suite 305 Lab").assertIsDisplayed()
+    }
+
+    @Test
+    fun marginLedgerAndProPreviewSwitch_workEndToEnd() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("mode_tab_margin_ledger").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("mode_tab_margin_ledger").performClick()
+        composeRule.onNodeWithTag("margin_waterfall_canvas").assertIsDisplayed()
+        composeRule.onNodeWithTag("ledger_contract_price").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("open_settings_button").performClick()
+        composeRule.onNodeWithTag("pro_preview_switch").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("pro_analytics_pipeline").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("CrewBid Pro Active").assertIsDisplayed()
+    }
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrewBid</string>
+    <string name="widget_description">सक्रिय मासिक सफाई अनुबंध पाइपलाइन और औसत सकल मार्जिन।</string>
+    <string name="shortcut_new_walkthrough">नया वॉकथ्रू</string>
+    <string name="shortcut_new_walkthrough_long">नया वाणिज्यिक सफाई बोली वॉकथ्रू शुरू करें</string>
+    <string name="shortcut_margin_ledger">मार्जि़न लेजर</string>
+    <string name="shortcut_margin_ledger_long">श्रम बोझ और मार्जिन वॉटरफ़ॉल लेज़र का निरीक्षण करें</string>
+</resources>

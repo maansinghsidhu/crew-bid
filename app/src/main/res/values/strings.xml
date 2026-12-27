@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrewBid</string>
+    <string name="widget_description">Active monthly cleaning contract pipeline and average gross margin.</string>
+    <string name="shortcut_new_walkthrough">New Walkthrough</string>
+    <string name="shortcut_new_walkthrough_long">Start a new commercial cleaning bid walkthrough</string>
+    <string name="shortcut_margin_ledger">Margin Ledger</string>
+    <string name="shortcut_margin_ledger_long">Inspect labor burden and margin waterfall ledger</string>
+</resources>

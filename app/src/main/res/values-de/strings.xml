@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrewBid</string>
+    <string name="widget_description">Aktive monatliche Reinigungsvertrags-Pipeline und durchschnittliche Bruttomarge.</string>
+    <string name="shortcut_new_walkthrough">Neuer Rundgang</string>
+    <string name="shortcut_new_walkthrough_long">Einen neuen gewerblichen Reinigungsangebot-Rundgang starten</string>
+    <string name="shortcut_margin_ledger">Margenbuch</string>
+    <string name="shortcut_margin_ledger_long">Arbeitsbelastung und Margen-Wasserfallbuch inspizieren</string>
+</resources>

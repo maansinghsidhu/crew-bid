@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrewBid</string>
+    <string name="widget_description">Pipeline attiva di contratti di pulizia mensili e margine lordo medio.</string>
+    <string name="shortcut_new_walkthrough">Nuovo Sopralluogo</string>
+    <string name="shortcut_new_walkthrough_long">Avviare un nuovo sopralluogo commerciale per preventivo di pulizia</string>
+    <string name="shortcut_margin_ledger">Registro Margini</string>
+    <string name="shortcut_margin_ledger_long">Ispezionare oneri del lavoro e registro a cascata dei margini</string>
+</resources>

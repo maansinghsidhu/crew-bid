@@ -1,0 +1,10 @@
+CrewBid is the ultimate offline-first commercial cleaning bid calculator and margin waterfall engine built for janitorial contractors, facility service owners, and independent cleaning professionals. Powered by the industry-standard ISSA 612 cleaning time standards, CrewBid eliminates guesswork and protects your profit margins on every single contract.
+
+KEY FEATURES:
+• ISSA 612 Room-by-Room Engine: Accurately calculate production rates and cleaning times across restrooms, offices, corridors, and hard surface floors.
+• Payroll Burden & Margin Waterfall Ledger: Factor in FICA, FUTA, SUTA, workers comp, supplies overhead, supervisor load, and target net margins instantly.
+• Offline-First Data Vault: Local Room database ensures you can calculate bids on job sites without cellular coverage.
+• Export & Share: Instant TXT & CSV estimate export for client emails or clipboard sharing.
+• CrewBid Pro (Optional Cloud Upgrade): Gemini 2.5 Flash AI walkthrough builder, branded PDF proposal generator with professional terms, and encrypted team sync via Firebase Identity Platform.
+
+Zero ads, zero intrusive trackers. Built for professional janitorial estimators who demand precision and speed.

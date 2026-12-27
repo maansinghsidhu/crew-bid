@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrewBid</string>
+    <string name="widget_description">Pipeline actif de contrats de nettoyage mensuel et marge brute moyenne.</string>
+    <string name="shortcut_new_walkthrough">Nouvelle Visite</string>
+    <string name="shortcut_new_walkthrough_long">Démarrer une nouvelle visite commerciale d'offre de nettoyage</string>
+    <string name="shortcut_margin_ledger">Registre de Marge</string>
+    <string name="shortcut_margin_ledger_long">Inspecter les charges salariales et le registre en cascade des marges</string>
+</resources>

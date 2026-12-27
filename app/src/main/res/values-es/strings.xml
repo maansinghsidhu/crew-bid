@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrewBid</string>
+    <string name="widget_description">Canal activo de contratos de limpieza mensual y margen bruto promedio.</string>
+    <string name="shortcut_new_walkthrough">Nueva Visita</string>
+    <string name="shortcut_new_walkthrough_long">Iniciar una nueva visita comercial de oferta de limpieza</string>
+    <string name="shortcut_margin_ledger">Libro de Margen</string>
+    <string name="shortcut_margin_ledger_long">Inspeccionar cargas laborales y libro de cascada de márgenes</string>
+</resources>
