@@ -1,0 +1,45 @@
+appId: com.northfield.crewbid
+---
+- launchApp:
+    appId: com.northfield.crewbid
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "open_export_button"
+    timeout: 15000
+- tapOn:
+    id: "open_export_button"
+- extendedWaitUntil:
+    visible: "Export Scope & Proposals"
+    timeout: 8000
+- assertVisible:
+    id: "csv_preview_text"
+- takeScreenshot: "03-crewbid-export-sheet"
+- back
+- extendedWaitUntil:
+    visible:
+      id: "open_settings_button"
+    timeout: 8000
+- tapOn:
+    id: "open_settings_button"
+- extendedWaitUntil:
+    visible:
+      id: "pro_status_heading"
+    timeout: 8000
+- scrollUntilVisible:
+    element:
+      id: "pro_preview_switch"
+    direction: DOWN
+- tapOn:
+    id: "pro_preview_switch"
+- scrollUntilVisible:
+    element: "CrewBid Pro Active"
+    direction: UP
+- assertVisible: "CrewBid Pro Active"
+- scrollUntilVisible:
+    element:
+      id: "pro_analytics_pipeline"
+    direction: DOWN
+- assertVisible:
+    id: "pro_analytics_pipeline"
+- takeScreenshot: "03-crewbid-pro-active"

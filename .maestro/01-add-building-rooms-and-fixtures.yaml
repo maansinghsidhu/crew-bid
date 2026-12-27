@@ -1,0 +1,36 @@
+appId: com.northfield.crewbid
+---
+- launchApp:
+    appId: com.northfield.crewbid
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "add_room_button"
+    timeout: 15000
+- assertVisible: "Oakridge Medical & Office"
+- assertVisible: ".*4 rooms.*"
+- takeScreenshot: "01-crewbid-home"
+- tapOn:
+    id: "add_room_button"
+- extendedWaitUntil:
+    visible:
+      id: "room_name_input"
+    timeout: 8000
+- tapOn:
+    id: "preset_restroom"
+- scrollUntilVisible:
+    element:
+      id: "fixture_inc_toilets"
+    direction: DOWN
+- tapOn:
+    id: "fixture_inc_toilets"
+- tapOn:
+    id: "save_room_button"
+- extendedWaitUntil:
+    visible: ".*5 rooms.*"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Restroom"
+    direction: DOWN
+- assertVisible: "Restroom"
+- takeScreenshot: "01-crewbid-room-added"
