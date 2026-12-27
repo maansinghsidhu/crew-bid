@@ -20,7 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.northfield.crewbid.R
 import com.northfield.crewbid.domain.BidStatus
 import com.northfield.crewbid.domain.BuildingBid
 
@@ -45,15 +47,19 @@ fun BuildingDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(if (isNew) "New Building Walkthrough" else "Edit Building Profile")
+            Text(
+                stringResource(
+                    if (isNew) R.string.building_new_title else R.string.building_edit_title,
+                ),
+            )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = buildingName,
                     onValueChange = { buildingName = it },
-                    label = { Text("Building Name") },
-                    placeholder = { Text("e.g. Harborview Clinic") },
+                    label = { Text(stringResource(R.string.building_name_label)) },
+                    placeholder = { Text(stringResource(R.string.building_name_placeholder)) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -62,7 +68,7 @@ fun BuildingDialog(
                 OutlinedTextField(
                     value = clientName,
                     onValueChange = { clientName = it },
-                    label = { Text("Client / Property Manager") },
+                    label = { Text(stringResource(R.string.building_client_label)) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -71,12 +77,15 @@ fun BuildingDialog(
                 OutlinedTextField(
                     value = facilityType,
                     onValueChange = { facilityType = it },
-                    label = { Text("Facility Type") },
+                    label = { Text(stringResource(R.string.building_facility_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (!isNew) {
-                    Text("Bid Status", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.building_status_label),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         BidStatus.entries.forEach { item ->
                             FilterChip(
@@ -88,12 +97,26 @@ fun BuildingDialog(
                     }
                 }
                 if (!isNew && canDelete) {
-                    BuildingDeleteSection(
-                        confirmDelete = confirmDelete,
-                        onRequestConfirm = { confirmDelete = true },
-                        onCancelConfirm = { confirmDelete = false },
-                        onDelete = onDelete,
-                    )
+                    if (confirmDelete) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { confirmDelete = false }) {
+                                Text(stringResource(R.string.action_keep))
+                            }
+                            TextButton(onClick = onDelete) {
+                                Text(
+                                    stringResource(R.string.action_confirm_delete),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                    } else {
+                        TextButton(onClick = { confirmDelete = true }) {
+                            Text(
+                                stringResource(R.string.action_delete_bid),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
                 }
             }
         },
@@ -102,34 +125,17 @@ fun BuildingDialog(
                 onClick = { onSave(buildingName, clientName, facilityType, status) },
                 modifier = Modifier.testTag("save_building_button"),
             ) {
-                Text(if (isNew) "Create Bid" else "Save Changes")
+                Text(
+                    stringResource(
+                        if (isNew) R.string.action_create_bid else R.string.action_save_changes,
+                    ),
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )
-}
-
-@Composable
-private fun BuildingDeleteSection(
-    confirmDelete: Boolean,
-    onRequestConfirm: () -> Unit,
-    onCancelConfirm: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    if (confirmDelete) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onCancelConfirm) { Text("Keep") }
-            TextButton(onClick = onDelete) {
-                Text("Confirm Delete", color = MaterialTheme.colorScheme.error)
-            }
-        }
-    } else {
-        TextButton(onClick = onRequestConfirm) {
-            Text("Delete Building Bid", color = MaterialTheme.colorScheme.error)
-        }
-    }
 }

@@ -51,15 +51,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.northfield.crewbid.R
 import com.northfield.crewbid.domain.BidLedgerResult
 import com.northfield.crewbid.domain.RoomSpec
 import com.northfield.crewbid.ui.CrewBidUiState
 import com.northfield.crewbid.ui.WorkspaceMode
 import com.northfield.crewbid.ui.theme.TabularCompactStyle
 import com.northfield.crewbid.ui.theme.TabularMetricStyle
-import java.util.Locale
+
+@Composable
+private fun WorkspaceMode.localizedLabel(): String =
+    when (this) {
+        WorkspaceMode.ROOM_TREE -> stringResource(R.string.mode_room_tree)
+        WorkspaceMode.MARGIN_LEDGER -> stringResource(R.string.mode_margin_ledger)
+        WorkspaceMode.AI_SCOPE -> stringResource(R.string.mode_ai_scope)
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,7 +92,6 @@ fun BidWorkspaceScreen(
     onOpenExport: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    val activeBid = state.activeBid
     val ledger = state.activeLedger
 
     Scaffold(
@@ -170,24 +178,87 @@ private fun WorkspaceTopBar(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
         title = {
-            WorkspaceBuildingSelector(
-                bids = state.bids,
-                activeBidName = activeBid?.buildingName,
-                hasActiveBid = activeBid != null,
-                isPro = state.entitlement.isPro,
-                menuExpanded = menuExpanded,
-                onExpandChange = { menuExpanded = it },
-                onSelectBid = onSelectBid,
-                onNewBuilding = onNewBuilding,
-                onEditBuilding = onEditBuilding,
-            )
+            Box {
+                Row(
+                    modifier = Modifier
+                        .clickable { menuExpanded = true }
+                        .padding(vertical = 6.dp)
+                        .testTag("building_selector"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f, fill = false)) {
+                        Text(
+                            text = stringResource(
+                                if (state.entitlement.isPro) R.string.brand_crewbid_pro else R.string.brand_crewbid,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = activeBid?.buildingName ?: stringResource(R.string.select_facility),
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Icon(
+                        Icons.Default.ArrowDropDown,
+                        contentDescription = stringResource(R.string.switch_building_cd),
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                ) {
+                    state.bids.forEach { bid ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(
+                                        R.string.building_menu_item_fmt,
+                                        bid.buildingName,
+                                        bid.rooms.size,
+                                    ),
+                                )
+                            },
+                            onClick = {
+                                onSelectBid(bid.id)
+                                menuExpanded = false
+                            },
+                        )
+                    }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.AddBusiness, contentDescription = null) },
+                        text = { Text(stringResource(R.string.new_building_bid)) },
+                        onClick = {
+                            menuExpanded = false
+                            onNewBuilding()
+                        },
+                    )
+                    if (activeBid != null) {
+                        DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                            text = { Text(stringResource(R.string.edit_building_profile)) },
+                            onClick = {
+                                menuExpanded = false
+                                onEditBuilding()
+                            },
+                        )
+                    }
+                }
+            }
         },
         actions = {
             IconButton(
                 onClick = onOpenExport,
                 modifier = Modifier.testTag("open_export_button"),
             ) {
-                Icon(Icons.Default.IosShare, contentDescription = "Export scope or CSV")
+                Icon(
+                    Icons.Default.IosShare,
+                    contentDescription = stringResource(R.string.export_scope_cd),
+                )
             }
             IconButton(
                 onClick = onOpenSettings,
@@ -199,7 +270,7 @@ private fun WorkspaceTopBar(
                     } else {
                         Icons.Default.Settings
                     },
-                    contentDescription = "Settings and CrewBid Pro",
+                    contentDescription = stringResource(R.string.settings_pro_cd),
                     tint = if (state.entitlement.isPro) {
                         MaterialTheme.colorScheme.secondary
                     } else {
@@ -209,78 +280,6 @@ private fun WorkspaceTopBar(
             }
         },
     )
-}
-
-@Composable
-private fun WorkspaceBuildingSelector(
-    bids: List<com.northfield.crewbid.domain.BuildingBid>,
-    activeBidName: String?,
-    hasActiveBid: Boolean,
-    isPro: Boolean,
-    menuExpanded: Boolean,
-    onExpandChange: (Boolean) -> Unit,
-    onSelectBid: (String) -> Unit,
-    onNewBuilding: () -> Unit,
-    onEditBuilding: () -> Unit,
-) {
-    Box {
-        Row(
-            modifier = Modifier
-                .clickable { onExpandChange(true) }
-                .padding(vertical = 6.dp)
-                .testTag("building_selector"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f, fill = false)) {
-                Text(
-                    text = if (isPro) "CREWBID PRO" else "CREWBID",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = activeBidName ?: "Select Facility",
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Icon(Icons.Default.ArrowDropDown, contentDescription = "Switch building")
-        }
-
-        DropdownMenu(
-            expanded = menuExpanded,
-            onDismissRequest = { onExpandChange(false) },
-        ) {
-            bids.forEach { bid ->
-                DropdownMenuItem(
-                    text = { Text("${bid.buildingName} (${bid.rooms.size} rooms)") },
-                    onClick = {
-                        onSelectBid(bid.id)
-                        onExpandChange(false)
-                    },
-                )
-            }
-            HorizontalDivider()
-            DropdownMenuItem(
-                leadingIcon = { Icon(Icons.Default.AddBusiness, contentDescription = null) },
-                text = { Text("New Building Bid") },
-                onClick = {
-                    onExpandChange(false)
-                    onNewBuilding()
-                },
-            )
-            if (hasActiveBid) {
-                DropdownMenuItem(
-                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                    text = { Text("Edit Building Profile") },
-                    onClick = {
-                        onExpandChange(false)
-                        onEditBuilding()
-                    },
-                )
-            }
-        }
-    }
 }
 
 @Composable
@@ -316,7 +315,7 @@ private fun CompactTabbedWorkspace(
                     ),
                     modifier = Modifier.testTag("mode_tab_${mode.name.lowercase()}"),
                 ) {
-                    Text(mode.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(mode.localizedLabel(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -412,7 +411,7 @@ private fun ExpandedSplitWorkspace(
                             onClick = { onSelectWorkspaceMode(mode) },
                             shape = SegmentedButtonDefaults.itemShape(index = idx, count = rightModes.size),
                         ) {
-                            Text(mode.label)
+                            Text(mode.localizedLabel())
                         }
                     }
                 }
@@ -466,12 +465,14 @@ private fun LiveBidStrip(
         ) {
             Column {
                 Text(
-                    text = if (isPro) "PRO BID LEDGER" else "MONTHLY BID",
+                    text = stringResource(
+                        if (isPro) R.string.strip_pro_bid_ledger else R.string.strip_monthly_bid,
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = String.format(Locale.US, "$%,.2f/mo", ledger.monthlyContractPrice),
+                    text = stringResource(R.string.strip_price_mo_fmt, ledger.monthlyContractPrice),
                     style = TabularMetricStyle,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.testTag("strip_monthly_price"),
@@ -479,18 +480,24 @@ private fun LiveBidStrip(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("CREW/NIGHT", style = MaterialTheme.typography.labelSmall)
                     Text(
-                        text = String.format(Locale.US, "%.2f hrs", ledger.crewHoursPerVisitNight),
+                        stringResource(R.string.strip_crew_night),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Text(
+                        text = stringResource(R.string.strip_crew_hrs_fmt, ledger.crewHoursPerVisitNight),
                         style = TabularCompactStyle,
                         modifier = Modifier.testTag("strip_crew_hours"),
                     )
                 }
                 Spacer(modifier = Modifier.width(2.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("MARGIN", style = MaterialTheme.typography.labelSmall)
                     Text(
-                        text = String.format(Locale.US, "%.1f%%", ledger.actualMarginPercent),
+                        stringResource(R.string.strip_margin),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Text(
+                        text = stringResource(R.string.strip_pct_fmt, ledger.actualMarginPercent),
                         style = TabularCompactStyle,
                         color = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.testTag("strip_margin_pct"),

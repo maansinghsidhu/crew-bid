@@ -30,15 +30,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.northfield.crewbid.R
 import com.northfield.crewbid.ui.theme.TabularCompactStyle
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProposalExportSheet(
     buildingName: String,
@@ -65,16 +64,15 @@ fun ProposalExportSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
-                .navigationBarsPadding()
-                .semantics { testTagsAsResourceId = true },
+                .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Export Scope & Proposals",
+                text = stringResource(R.string.export_sheet_title),
                 style = MaterialTheme.typography.titleLarge,
             )
             Text(
-                text = "Active building: $buildingName",
+                text = stringResource(R.string.export_active_building_fmt, buildingName),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -93,23 +91,119 @@ fun ProposalExportSheet(
                 )
             }
 
-            ExportPrimaryActions(
-                onCopyPlainText = onCopyPlainText,
-                onSharePlainText = onSharePlainText,
-                onSaveCsv = onSaveCsv,
-                onShareCsv = onShareCsv,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onCopyPlainText,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("copy_scope_text_button"),
+                ) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = null)
+                    Text(
+                        stringResource(R.string.export_copy_text),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+                OutlinedButton(
+                    onClick = onSharePlainText,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("share_scope_text_button"),
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null)
+                    Text(
+                        stringResource(R.string.export_share_text),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Button(
+                    onClick = onSaveCsv,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("save_csv_button"),
+                ) {
+                    Icon(Icons.Default.Download, contentDescription = null)
+                    Text(
+                        stringResource(R.string.export_save_csv),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+                OutlinedButton(
+                    onClick = onShareCsv,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("share_csv_button"),
+                ) {
+                    Icon(Icons.Default.Description, contentDescription = null)
+                    Text(
+                        stringResource(R.string.export_share_csv),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
 
             HorizontalDivider()
 
-            ProPdfProposalCard(
-                isPro = isPro,
-                onGeneratePdfProposal = onGeneratePdfProposal,
-                onOpenProUpgrade = onOpenProUpgrade,
-            )
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isPro) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    },
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (isPro) Icons.Default.PictureAsPdf else Icons.Default.Lock,
+                            contentDescription = null,
+                        )
+                        Text(
+                            text = stringResource(R.string.export_pdf_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.export_pdf_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Button(
+                        onClick = if (isPro) onGeneratePdfProposal else onOpenProUpgrade,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("export_pdf_button"),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (isPro) R.string.export_pdf_generate else R.string.export_pdf_unlock,
+                            ),
+                        )
+                    }
+                }
+            }
 
             HorizontalDivider()
-            Text("JSON Portfolio Backup", style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.export_json_title),
+                style = MaterialTheme.typography.titleSmall,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -121,7 +215,10 @@ fun ProposalExportSheet(
                         .testTag("export_json_button"),
                 ) {
                     Icon(Icons.Default.Download, contentDescription = null)
-                    Text(" Export JSON", modifier = Modifier.padding(start = 6.dp))
+                    Text(
+                        stringResource(R.string.export_json_out),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
                 }
                 OutlinedButton(
                     onClick = onImportJsonBackup,
@@ -130,113 +227,11 @@ fun ProposalExportSheet(
                         .testTag("import_json_button"),
                 ) {
                     Icon(Icons.Default.UploadFile, contentDescription = null)
-                    Text(" Import JSON", modifier = Modifier.padding(start = 6.dp))
+                    Text(
+                        stringResource(R.string.export_json_in),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExportPrimaryActions(
-    onCopyPlainText: () -> Unit,
-    onSharePlainText: () -> Unit,
-    onSaveCsv: () -> Unit,
-    onShareCsv: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        OutlinedButton(
-            onClick = onCopyPlainText,
-            modifier = Modifier
-                .weight(1f)
-                .testTag("copy_scope_text_button"),
-        ) {
-            Icon(Icons.Default.ContentCopy, contentDescription = null)
-            Text(" Copy Text", modifier = Modifier.padding(start = 6.dp))
-        }
-        OutlinedButton(
-            onClick = onSharePlainText,
-            modifier = Modifier
-                .weight(1f)
-                .testTag("share_scope_text_button"),
-        ) {
-            Icon(Icons.Default.Share, contentDescription = null)
-            Text(" Share Text", modifier = Modifier.padding(start = 6.dp))
-        }
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Button(
-            onClick = onSaveCsv,
-            modifier = Modifier
-                .weight(1f)
-                .testTag("save_csv_button"),
-        ) {
-            Icon(Icons.Default.Download, contentDescription = null)
-            Text(" Save CSV", modifier = Modifier.padding(start = 6.dp))
-        }
-        OutlinedButton(
-            onClick = onShareCsv,
-            modifier = Modifier
-                .weight(1f)
-                .testTag("share_csv_button"),
-        ) {
-            Icon(Icons.Default.Description, contentDescription = null)
-            Text(" Share CSV", modifier = Modifier.padding(start = 6.dp))
-        }
-    }
-}
-
-@Composable
-private fun ProPdfProposalCard(
-    isPro: Boolean,
-    onGeneratePdfProposal: () -> Unit,
-    onOpenProUpgrade: () -> Unit,
-) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (isPro) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.secondaryContainer
-            },
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = if (isPro) Icons.Default.PictureAsPdf else Icons.Default.Lock,
-                    contentDescription = null,
-                )
-                Text(
-                    text = "Branded Commercial Proposal PDF",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            Text(
-                text = "Generates a client-ready ISSA frequency matrix & signature proposal PDF.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Button(
-                onClick = if (isPro) onGeneratePdfProposal else onOpenProUpgrade,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("export_pdf_button"),
-            ) {
-                Text(if (isPro) "Generate & Share Proposal PDF" else "Unlock PDF Proposals with Pro")
             }
         }
     }
