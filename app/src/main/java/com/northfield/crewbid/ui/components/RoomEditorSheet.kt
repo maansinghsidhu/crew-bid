@@ -75,6 +75,7 @@ fun RoomEditorSheet(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun RoomEditorSheetBody(
     initialRoom: RoomSpec?,
