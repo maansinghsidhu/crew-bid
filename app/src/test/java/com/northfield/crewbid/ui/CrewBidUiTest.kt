@@ -3,6 +3,7 @@ package com.northfield.crewbid.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -56,8 +57,8 @@ class CrewBidUiTest {
                 .isNotEmpty()
         }
         composeRule.onNodeWithTag("room_tree_list")
-            .performScrollToNode(hasTestTag("room_card_4"))
-        composeRule.onNodeWithText("Suite 305 Lab", substring = true).assertIsDisplayed()
+            .performScrollToNode(hasText("Suite 305 Lab"))
+        composeRule.onNodeWithText("Suite 305 Lab", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
