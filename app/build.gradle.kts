@@ -126,6 +126,13 @@ ksp {
     arg("room.generateKotlin", "true")
 }
 
+// Prevent concurrent Room schema export race when assembleRelease + assembleDebug run together
+tasks.configureEach {
+    if (name == "kspReleaseKotlin") {
+        mustRunAfter("kspDebugKotlin")
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
